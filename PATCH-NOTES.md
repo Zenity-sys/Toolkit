@@ -1,3 +1,9 @@
+# Kavros Clue Helper v0.9.18
+
+Faster routes for the Falador standing stones (Flickering Wisp), the Ourania altar (Lunar Ourania Teleport) and the Ice Mountain Oracle (Icefiends). Taverley Summoning teleport name corrected.
+
+Settings shows **Made by Zenity  ·  v0.9.18**. The full notes are in CHANGELOG.md.
+
 # Kavros Clue Helper v0.9.17
 
 East of the Ranging Guild is now recognised, including on DarkScape. It was wrongly shown as the Champions' Guild.

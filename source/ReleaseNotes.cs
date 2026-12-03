@@ -28,7 +28,10 @@ namespace KavrosClueHelper
         }
         internal static string Text()
         {
-            return "v0.9.17\r\n"
+            return "v0.9.18\r\n"
+                + "Faster routes for the Falador standing stones (Flickering Wisp), the Ourania altar (Lunar Ourania Teleport) and the Ice Mountain Oracle (Icefiends). Taverley Summoning teleport name corrected.\r\n"
+                + "\r\n"
+                + "v0.9.17\r\n"
                 + "East of the Ranging Guild is now recognised, including on DarkScape. It was wrongly shown as the Champions' Guild.\r\n"
                 + "\r\n"
                 + "v0.9.16\r\n"
