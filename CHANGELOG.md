@@ -1,5 +1,10 @@
 # Kavros Clue Helper
 
+## 0.9.18
+
+**Clues**
+- Faster routes for the Falador standing stones (Flickering Wisp), the Ourania altar (Lunar Ourania Teleport) and the Ice Mountain Oracle (Icefiends). Taverley Summoning teleport name corrected.
+
 ## 0.9.17
 
 **Puzzles**

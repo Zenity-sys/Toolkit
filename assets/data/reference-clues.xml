@@ -65,7 +65,7 @@ Tile 2655, 3323 | level 1</details>
   </clue>
   <clue id="73" tier="easy" type="simple" heading="Search the drawers in Ivy's house in Taverley" action="Search Drawers" x="2914" y="3448" width="1" height="1" level="0">
     <text>Search the drawers in Ivy's house in Taverley.</text>
-    <details>Fastest: Ctrl+T (or ;;t) &gt; Skilling &gt; Summoning &gt; Taverley.
+    <details>Fastest: Ctrl+T (or ;;t) &gt; Skilling &gt; Taverley Summoning.
 Final step: Head west from the landing spot, then walk to Ivy's house and search the drawers.
 Clue: Search the drawers in Ivy's house in Taverley.
 Tile 2914, 3448 | level 0</details>
@@ -366,7 +366,7 @@ Tile 3192, 3257 | level 0</details>
   <clue id="121" tier="easy" type="simple" heading="Talk to Doric north of Falador" action="Talk to Doric" x="2955" y="3435" width="9" height="9" level="0">
     <text>Speak to Doric, who lives north of Falador.</text>
     <details>Fastest: Type ;;ig (Invention Guild), leave the guild.
-Alternatively: Ctrl+T (or ;;t) &gt; Skilling &gt; Summoning &gt; Taverley, then head east.
+Alternatively: Ctrl+T (or ;;t) &gt; Skilling &gt; Taverley Summoning, then head east.
 Final step: Run north-west to Doric's house (it stands north of Falador, a little west of the Falador lodestone).
 Clue: Talk to Doric north of Falador.
 Tile 2955, 3435 | level 0</details>
@@ -1804,8 +1804,10 @@ Tile 3208, 3215 | level 0</details>
   <clue id="328" tier="medium" type="anagram" heading="Talk to Oracle on the peak of Ice Mountain" action="Talk to Oracle" x="3008" y="3498" width="12" height="6" level="0">
     <text>This anagram reveals who to speak to next: Are Col</text>
     <anagram>Are Col</anagram>
-    <details>Fastest: Edgeville lodestone.
-Final step: Run west from the lodestone to the clue spot.
+    <details>Fastest: Ctrl+T &gt; Monsters &gt; Mid Level &gt; Icefiends, then run to the Oracle on the peak.
+Alternatively: Ctrl+T &gt; Locations &gt; Edgeville Monastery.
+Third option: Edgeville lodestone, run west.
+Final step: Run to the Oracle on the peak.
 Clue: Talk to Oracle on the peak of Ice Mountain.
 Challenge: If x is 15 and y is 3, what is 3x + y?
 Answer: 48
@@ -2138,10 +2140,10 @@ Tile 2612, 3481 | level 0</details>
   </clue>
   <clue id="54" tier="easy" type="map" heading="Standing stones north of Falador" action="Dig" x="3043" y="3399" width="1" height="1" level="0">
     <text>X marks the spot near some rocks and a tree.</text>
-    <details>Fastest: Ctrl+T &gt; Locations &gt; Barbarian Village.
-Alternatively: ;;ig (Invention Guild), run south-east to the standing-stone enclosure.
+    <details>Fastest: Ctrl+T &gt; Skilling &gt; Divination &gt; Flickering Wisp, then run to the standing-stone enclosure north of Falador's Party Room.
+Alternatively: Ctrl+T &gt; Locations &gt; Barbarian Village, then run south-west to the standing-stone enclosure north of Falador's Party Room.
 Third option: Falador lodestone, run east to the north wall, leave Falador by the north gate (Falador lodestone is inside the walls).
-Final step: Run south-west to the standing-stone enclosure north of Falador's Party Room.
+Final step: Run to the standing-stone enclosure north of Falador's Party Room.
 Clue: Dig west of the tree inside the standing-stone enclosure.
 Tile 3043, 3399 | level 0</details>
   </clue>
@@ -2199,10 +2201,11 @@ Tile 2658, 3488 | level 0</details>
   </clue>
   <clue id="48" tier="medium" type="map" heading="Ourania altar" action="Dig" x="2454" y="3230" width="1" height="1" level="0">
     <text>X marks the spot between lava lakes.</text>
-    <details>Fastest: Dave's spellbook &gt; Ardougne (West Ardougne).
-Alternatively: Amulet of farming &gt; Tree Patches &gt; 7. Tree Gnome Village Fruit Tree Patch, run north-west to the altar.
+    <details>Fastest: Lunar spellbook &gt; Ourania Teleport.
+Alternatively: Dave's spellbook &gt; Ardougne (West Ardougne), then run south-west to the altar, past the Khazard Battlefield.
+Third option: Amulet of farming &gt; Tree Patches &gt; 7. Tree Gnome Village Fruit Tree Patch, run north-west to the altar.
 Third option: Ctrl+T &gt; Locations &gt; Castle Wars, run north to the altar.
-Final step: Run south-west to the altar, past the Khazard Battlefield.
+Final step: Run to the chaos altar.
 Clue: Dig immediately behind the chaos altar.
 Tile 2454, 3230 | level 0</details>
   </clue>
