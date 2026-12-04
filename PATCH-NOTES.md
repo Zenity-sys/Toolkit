@@ -1,3 +1,9 @@
+# Kavros Clue Helper v0.9.19
+
+Ourania altar clue tidied up: removed the slow Amulet of farming route.
+
+Settings shows **Made by Zenity  ·  v0.9.19**. The full notes are in CHANGELOG.md.
+
 # Kavros Clue Helper v0.9.18
 
 Faster routes for the Falador standing stones (Flickering Wisp), the Ourania altar (Lunar Ourania Teleport) and the Ice Mountain Oracle (Icefiends). Taverley Summoning teleport name corrected.

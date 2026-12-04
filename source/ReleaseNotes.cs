@@ -28,7 +28,10 @@ namespace KavrosClueHelper
         }
         internal static string Text()
         {
-            return "v0.9.18\r\n"
+            return "v0.9.19\r\n"
+                + "Ourania altar clue tidied up: removed the slow Amulet of farming route.\r\n"
+                + "\r\n"
+                + "v0.9.18\r\n"
                 + "Faster routes for the Falador standing stones (Flickering Wisp), the Ourania altar (Lunar Ourania Teleport) and the Ice Mountain Oracle (Icefiends). Taverley Summoning teleport name corrected.\r\n"
                 + "\r\n"
                 + "v0.9.17\r\n"
