@@ -1,5 +1,10 @@
 # Kavros Clue Helper
 
+## 0.9.19
+
+**Clues**
+- Ourania altar clue tidied up: removed the slow Amulet of farming route.
+
 ## 0.9.18
 
 **Clues**

@@ -1,4 +1,4 @@
-﻿KAVROS CLUE HELPER v0.9.18
+﻿KAVROS CLUE HELPER v0.9.19
 =========================
 
 Close the previous helper with Exit. Extract the WHOLE ZIP into a new folder,
