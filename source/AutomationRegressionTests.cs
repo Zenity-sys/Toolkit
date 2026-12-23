@@ -132,14 +132,14 @@ namespace KavrosClueHelper
                     panel.SetCompass(false);DateTime stamp=DateTime.UtcNow.AddMilliseconds(-300);
                     for(int i=0;i<3;i++)compass.Observe(new CompassReading{Angle=1.1,Error=0.01},stamp.AddMilliseconds(i*125));
                     var controls=panel.Controls.OfType<Panel>().Single(p=>p.Controls.OfType<ComboBox>().Any(c=>c.DropDownStyle!=ComboBoxStyle.DropDownList));
-                    ComboBox picker=controls.Controls.OfType<ComboBox>().Single();
+                    ComboBox picker=controls.Controls.OfType<ComboBox>().Single(c=>c.Name=="LodestonePicker");
                     MethodInfo keyDown=typeof(ComboBox).GetMethod("OnKeyDown",BindingFlags.NonPublic|BindingFlags.Instance);
                     picker.Text="eD";keyDown.Invoke(picker,new object[]{new KeyEventArgs(Keys.Enter)});
                     Check(((CompassPosition)picker.SelectedItem).Name=="Edgeville lodestone","short mixed-case prefix commits Edgeville");
-                    Check(controls.Controls.OfType<NumericUpDown>().Single(n=>n.Maximum==6400).Value==3067&&controls.Controls.OfType<NumericUpDown>().Single(n=>n.Maximum==12800).Value==3505,"prefix selection sets the correct coordinates");
+                    Check(panel.Controls.OfType<NumericUpDown>().Single(n=>n.Maximum==6400).Value==3067&&panel.Controls.OfType<NumericUpDown>().Single(n=>n.Maximum==12800).Value==3505,"prefix selection sets the correct coordinates");
                     Check(controls.Controls.OfType<Button>().Single(b=>b.Text=="Record direction").Enabled,"search selection enables recording for a stable compass");
                     picker.Text="my";keyDown.Invoke(picker,new object[]{new KeyEventArgs(Keys.Enter)});
-                    Check(((CompassPosition)picker.SelectedItem).Name=="My saved spot"&&controls.Controls.OfType<NumericUpDown>().Single(n=>n.Maximum==6400).Value==3000,"saved Kavros positions are searchable");
+                    Check(((CompassPosition)picker.SelectedItem).Name=="My saved spot"&&panel.Controls.OfType<NumericUpDown>().Single(n=>n.Maximum==6400).Value==3000,"saved Kavros positions are searchable");
                     picker.Text="zzzz";keyDown.Invoke(picker,new object[]{new KeyEventArgs(Keys.Enter)});
                     Check(!controls.Controls.OfType<Button>().Single(b=>b.Text=="Record direction").Enabled,"unknown search text cannot record stale coordinates");
                 }

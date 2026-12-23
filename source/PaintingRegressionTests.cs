@@ -40,7 +40,7 @@ namespace KavrosClueHelper
                 using(var panel=new FloatingCluePanel(assets,session,new OverlayPreferences(Path.Combine(directory,"unused-paint-prefs.txt"))))
                 {
                     panel.StartPosition=FormStartPosition.Manual;panel.Location=new Point(-32000,-32000);CreateHiddenHandles(panel);Application.DoEvents();
-                    var destinations=panel.Controls.OfType<Panel>().SelectMany(p=>p.Controls.OfType<ComboBox>()).Single(c=>c.DropDownStyle!=ComboBoxStyle.DropDownList);
+                    var destinations=panel.Controls.OfType<Panel>().SelectMany(p=>p.Controls.OfType<ComboBox>()).Single(c=>c.Name=="LodestonePicker");
                     panel.SetCompass(false);var map=panel.Controls.OfType<CompassMap>().Single();
                     int remoteRow=0;
                     foreach(string destination in new[]{"Anachronia lodestone","City of Um lodestone"})
@@ -74,20 +74,20 @@ namespace KavrosClueHelper
                         DateTime now=DateTime.UtcNow.AddMilliseconds(-300);for(int i=0;i<3;i++)session.Observe(new CompassReading{Angle=0.7,Error=0.01},now.AddMilliseconds(i*125));
                         // Alternate enabled/disabled recording, partial paints,
                         // movement and repeated card transitions. No window is shown.
-                        var list=panel.Controls.OfType<Panel>().SelectMany(p=>p.Controls.OfType<ComboBox>()).Single(c=>c.DropDownStyle!=ComboBoxStyle.DropDownList);
+                        var list=panel.Controls.OfType<Panel>().SelectMany(p=>p.Controls.OfType<ComboBox>()).Single(c=>c.Name=="LodestonePicker");
                         if(cycle%2==0)list.SelectedIndex=cycle%list.Items.Count;else session.Observe(null,DateTime.UtcNow);
                         panel.RefreshCompass(false);panel.Location=new Point(-32000+cycle%4,-32000+cycle%3);
-                        panel.Invalidate(new Rectangle(0,380,400,130),true);panel.Update();
+                        panel.Invalidate(new Rectangle(0,380,400,170),true);panel.Update();
                         if(cycle%3==0){panel.SetWaiting("Waiting");panel.SetCompass(false);Application.DoEvents();}
                         using(Bitmap image=Snapshot(panel))
                         {
                             Solid(image,new Point(4,40),background,"compass left margin remains opaque");
                             Solid(image,new Point(398,350),background,"compass right margin remains opaque");
                             Solid(image,new Point(200,382),background,"compass section gap remains opaque");
-                            Solid(image,new Point(115,428),background,"coordinate input gap remains opaque");
+                            Solid(image,new Point(196,48),background,"heading and coordinate gap remains opaque");
                             Solid(image,new Point(200,554),background,"compass bottom margin remains opaque");
-                            Check(Light(image,new Rectangle(11,425,12,18))>4,"X label paints after switching clues");
-                            Check(Light(image,new Rectangle(225,425,46,18))>15,"Radius label paints after switching clues");
+                            Check(Light(image,new Rectangle(198,40,12,18))>4,"X label paints after switching clues");
+                            Check(Light(image,new Rectangle(326,40,12,18))>4,"Radius label paints after switching clues");
                             if(cycle==1)image.Save(Path.Combine(directory,"v052-disabled-record.png"));
                             Check(Light(image,new Rectangle(15,483,158,23),80)>20,"Record direction remains painted while enabled or disabled");
                             if(cycle==0)image.Save(Path.Combine(directory,"v052-compass-native.png"));

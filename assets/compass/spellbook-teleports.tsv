@@ -1,0 +1,40 @@
+# Solo overworld spellbook teleports for compass starts. Lodestones, Home, House,
+# Tele-other, Tele Group, War's Retreat and Wendlewick are omitted.
+# Name	Spellbook	X	Y	Radius	Key
+Max Guild	All	2276	3327	1	max-guild
+Skeletal Horror	All	3362	3503	1	skeletal-horror
+Kandarin Monastery	All	2606	3219	1	kandarin-monastery
+Manor Farm	All	2671	3376	1	manor-farm
+South Feldip Hills	Standard	2413	2847	1	south-feldip-hills
+Taverley Teleport	Standard	2912	3423	1	taverley
+Varrock Teleport	Standard	3211	3434	1	varrock
+Lumbridge Teleport	Standard	3219	3248	1	lumbridge
+Falador Teleport	Standard	2965	3379	1	falador
+Camelot Teleport	Standard	2759	3478	1	camelot
+Ardougne Teleport	Standard	2660	3303	1	ardougne
+Watchtower	Standard	2547	3115	1	watchtower
+Trollheim Teleport	Standard	2880	3669	1	trollheim
+God Wars Dungeon	Standard	2908	3714	1	god-wars
+Ape Atoll	Standard	2798	2799	1	ape-atoll
+Mazcab	Standard	4317	819	1	mazcab
+Anachronia Teleport	Standard	5431	2338	1	anachronia
+Lost Grove	Standard	1980	3229	1	lost-grove
+Paddewwa	Ancient	3098	9882	1	paddewwa
+Senntisten	Ancient	3377	3402	1	senntisten
+Kharyrll	Ancient	3499	3482	1	kharyrll
+Lassar	Ancient	3006	3472	1	lassar
+Dareeyak	Ancient	2967	3696	1	dareeyak
+Carrallanger	Ancient	3220	3667	1	carrallanger
+Annakarl	Ancient	3289	3884	1	annakarl
+Ghorrock	Ancient	2978	3872	1	ghorrock
+Moonclan	Lunar	2112	3916	1	moonclan
+Ourania	Lunar	2467	3245	1	ourania
+South Falador	Lunar	3055	3310	1	south-falador
+Waterbirth	Lunar	2546	3756	1	waterbirth
+Barbarian Outpost	Lunar	2542	3571	1	barbarian-outpost
+North Ardougne	Lunar	2665	3375	1	north-ardougne
+Port Khazard	Lunar	2635	3168	1	port-khazard
+Fishing Guild	Lunar	2612	3381	1	fishing-guild
+Catherby Teleport	Lunar	2789	3454	1	catherby
+Ice Plateau	Lunar	2973	3940	1	ice-plateau
+Trollheim Farm	Lunar	2817	3676	1	trollheim-farm
