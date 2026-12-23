@@ -1,5 +1,10 @@
 # Kavros Clue Helper
 
+## Unreleased
+
+**Compass**
+- Compass clues have a spellbook teleport dropdown, with map icons for those landings. The Spellbooks button on the compass map shows or hides the icons.
+
 ## 0.9.19
 
 **Clues**

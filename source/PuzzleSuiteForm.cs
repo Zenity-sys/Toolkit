@@ -166,6 +166,7 @@ namespace KavrosClueHelper
             preferences = stored ?? new OverlayPreferences();
             if (LaunchBinding != null) { launchHandle = LaunchBinding.Handle; launchProcess = LaunchBinding.ProcessId; }
             KavrosTheme.BlurPreview = preferences.BlurPreview;
+            SpellbookIcons.Visible = preferences.ShowSpellbookTeleports;
             Text = "Kavros Clue Helper · " + AppBranding.DisplayVersion;
             Icon = AppBranding.LoadScroll();
             ClientSize = new Size(516, 1004); FormBorderStyle = FormBorderStyle.FixedSingle; MaximizeBox = false; StartPosition = FormStartPosition.CenterScreen; AutoScaleMode = AutoScaleMode.None;

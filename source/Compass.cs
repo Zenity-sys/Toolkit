@@ -209,7 +209,7 @@ namespace KavrosClueHelper
             CompassReading reading=Calibrate(Math.Atan2(sin,cos),aa);reading.Pixels=points.Count;return reading;
         }
     }
-    public sealed class CompassPosition
+    public class CompassPosition
     {
         public string Name;public float X,Y;public double Radius=1;
         public PointF Point {get{return new PointF(X,Y);}}
@@ -224,6 +224,7 @@ namespace KavrosClueHelper
         public readonly List<CompassBearing> Bearings=new List<CompassBearing>();
         public readonly List<PointF> AllSpots;
         public readonly List<CompassPosition> Positions;
+        public readonly List<SpellbookTeleport> Teleports;
         public List<PointF> Candidates {get;private set;}
         public CompassReading Current {get;private set;}
         public PointF? Intersection {get;private set;}
@@ -339,6 +340,7 @@ namespace KavrosClueHelper
             string dir=Path.Combine(assets,"compass");
             AllSpots=ReadSpots(File.ReadAllLines(Path.Combine(dir,"elite-spots.csv")));
             Positions=ReadPositions(File.ReadAllLines(Path.Combine(dir,"positions.tsv")));
+            Teleports=SpellbookTeleports.Load(assets);
             Candidates=new List<PointF>(AllSpots);
         }
         internal static List<PointF> ReadSpots(IEnumerable<string> lines)

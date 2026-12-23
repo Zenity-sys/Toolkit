@@ -51,7 +51,7 @@ namespace KavrosClueHelper
                 try
                 {
                     var prefs = new OverlayPreferences(prefsPath);
-                    Check(!prefs.LegacyInterface && !prefs.DarkscapeInterface && prefs.Resolution == 0 && prefs.Scaling == 0 && prefs.ResolutionManual == 1080 && prefs.ScalingManual == 100, "settings default to Modern and Auto");
+                    Check(!prefs.LegacyInterface && !prefs.DarkscapeInterface && prefs.Resolution == 0 && prefs.Scaling == 0 && prefs.ResolutionManual == 1080 && prefs.ScalingManual == 100 && prefs.ShowSpellbookTeleports, "settings default to Modern and Auto");
                     prefs.LegacyInterface = true;
                     prefs.Resolution = 1440;
                     prefs.Scaling = 125;

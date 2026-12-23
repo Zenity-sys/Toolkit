@@ -221,6 +221,7 @@ namespace KavrosClueHelper
                 using(Pen green=new Pen(Color.Lime,2))g.DrawRectangle(green,mx-clue.Area.Width*unit/2,my-clue.Area.Height*unit/2,Math.Max(3,clue.Area.Width*unit),Math.Max(3,clue.Area.Height*unit));
                 g.FillEllipse(Brushes.Black,mx-5,my-5,10,10);g.FillEllipse(Brushes.Gold,mx-3,my-3,6,6);
                 LodestoneIcons.DrawInView(g,box,cx,cy,span,pan.X,pan.Y,assetsPath);
+                SpellbookIcons.DrawInView(g,box,cx,cy,span,pan.X,pan.Y,assetsPath);
                 LodestoneIcons.DrawCompass(g,Font,box,assetsPath);
                 g.Restore(clip);
             }

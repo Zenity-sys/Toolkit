@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Drawing.Drawing2D;
@@ -16,6 +17,7 @@ namespace KavrosClueHelper
         public bool WholeRowClicks=true;
         public bool CheckForUpdates = true;
         public bool BlurPreview;
+        public bool ShowSpellbookTeleports = true;
         public bool LegacyInterface;
         public bool DarkscapeInterface;
         public int Resolution, Scaling;
@@ -39,6 +41,7 @@ namespace KavrosClueHelper
                     if(p.Length==2&&p[0]=="whole-row-clicks")WholeRowClicks=true;
                     if(p.Length==2&&p[0]=="check-updates"&&Boolean.TryParse(p[1],out b))CheckForUpdates=b;
                     if(p.Length==2&&p[0]=="blur-preview"&&Boolean.TryParse(p[1],out b))BlurPreview=b;
+                    if(p.Length==2&&p[0]=="spellbook-teleports"&&Boolean.TryParse(p[1],out b))ShowSpellbookTeleports=b;
                     if(p.Length==2&&p[0]=="interface")
                     {
                         LegacyInterface=p[1]=="legacy";
@@ -77,6 +80,7 @@ namespace KavrosClueHelper
                 lines.Add("whole-row-clicks\t"+WholeRowClicks);
                 lines.Add("check-updates\t"+CheckForUpdates);
                 lines.Add("blur-preview\t"+BlurPreview);
+                lines.Add("spellbook-teleports\t"+ShowSpellbookTeleports);
                 lines.Add("interface\t"+(LegacyInterface?"legacy":(DarkscapeInterface?"darkscape":"modern")));
                 lines.Add("resolution\t"+(Resolution==0?"auto":Resolution.ToString()));
                 lines.Add("scaling\t"+(Scaling==0?"auto":Scaling.ToString()));
@@ -142,7 +146,11 @@ namespace KavrosClueHelper
         private CompassPosition paintedOrigin;
         private int paintedPositionCount;
         public CompassPosition SelectedOrigin;
+        public bool ShowSpellbookTeleports=true;
         public event Action<CompassPosition> LodestonePicked;
+        public event Action<bool> SpellbookTeleportsChanged;
+        private static readonly Rectangle LodestoneButton=new Rectangle(2,2,99,23);
+        private static readonly Rectangle SpellbookButton=new Rectangle(104,2,108,23);
         private Point? drag;
         public event Action<PointF> PositionPicked;
         public CompassMap(string assets)
@@ -150,8 +158,8 @@ namespace KavrosClueHelper
             DoubleBuffered=true;TabStop=true;SetStyle(ControlStyles.Selectable,true);
             this.assets=assets;map=WorldMap.Get(assets);
             MouseDown+=delegate(object sender,MouseEventArgs e){Focus();if(e.Button==MouseButtons.Left){mouseDown=e.Location;drag=e.Location;Capture=true;}if(e.Button==MouseButtons.Right&&PositionPicked!=null)PositionPicked(ToWorld(e.Location));};
-            MouseMove+=delegate(object sender,MouseEventArgs e){if(!drag.HasValue){CompassPosition over=HitLodestone(e.Location);string label=over==null?"":over.Name;if(label!=hoverName){hoverName=label;locationTip.SetToolTip(this,label);}Cursor=over==null?Cursors.Default:Cursors.Hand;return;}if(Math.Abs(e.X-mouseDown.X)+Math.Abs(e.Y-mouseDown.Y)<5)return;centre.X-=(float)((e.X-drag.Value.X)*span/Width);centre.Y+=(float)((e.Y-drag.Value.Y)*span/Width);drag=e.Location;Invalidate();};
-            MouseUp+=delegate(object sender,MouseEventArgs e){bool click=drag.HasValue&&Math.Abs(e.X-mouseDown.X)+Math.Abs(e.Y-mouseDown.Y)<5;drag=null;Capture=false;if(!click)return;if(e.Y<26&&e.X<102){Overview();return;}CompassPosition p=HitLodestone(e.Location);if(p!=null&&LodestonePicked!=null)LodestonePicked(p);};
+            MouseMove+=delegate(object sender,MouseEventArgs e){if(!drag.HasValue){bool overButton=LodestoneButton.Contains(e.Location)||SpellbookButton.Contains(e.Location);CompassPosition over=overButton?null:HitLodestone(e.Location);string label=overButton?(LodestoneButton.Contains(e.Location)?"Show the full lodestone map":(ShowSpellbookTeleports?"Hide spellbook teleports":"Show spellbook teleports")):(over==null?"":over.Name);if(label!=hoverName){hoverName=label;locationTip.SetToolTip(this,label);}Cursor=overButton||over!=null?Cursors.Hand:Cursors.Default;return;}if(Math.Abs(e.X-mouseDown.X)+Math.Abs(e.Y-mouseDown.Y)<5)return;centre.X-=(float)((e.X-drag.Value.X)*span/Width);centre.Y+=(float)((e.Y-drag.Value.Y)*span/Width);drag=e.Location;Invalidate();};
+            MouseUp+=delegate(object sender,MouseEventArgs e){bool click=drag.HasValue&&Math.Abs(e.X-mouseDown.X)+Math.Abs(e.Y-mouseDown.Y)<5;drag=null;Capture=false;if(!click)return;if(LodestoneButton.Contains(e.Location)){Overview();return;}if(SpellbookButton.Contains(e.Location)){SetSpellbookTeleports(!ShowSpellbookTeleports);if(SpellbookTeleportsChanged!=null)SpellbookTeleportsChanged(ShowSpellbookTeleports);return;}CompassPosition p=HitLodestone(e.Location);if(p!=null&&LodestonePicked!=null)LodestonePicked(p);};
             MouseWheel+=delegate(object sender,MouseEventArgs e){PointF before=ToWorld(e.Location);span=Math.Max(16,Math.Min(3500,span*(e.Delta>0?0.7:1/0.7)));PointF after=ToWorld(e.Location);centre.X+=before.X-after.X;centre.Y+=before.Y-after.Y;Invalidate();};
         }
         public void Overview(){centre=new PointF(3030,3300);span=2200;Invalidate();}
@@ -160,14 +168,23 @@ namespace KavrosClueHelper
         private PointF IconPoint(CompassPosition position){return ToScreen(position.Point);}
         public CompassPosition HitLodestone(Point point)
         {
-            if(session==null||point.Y<26&&point.X<102)return null;
-            return session.Positions.Where(HasMapIcon).OrderByDescending(p=>p.Name.EndsWith(" (Kavros)"))
+            if(session==null||LodestoneButton.Contains(point)||SpellbookButton.Contains(point))return null;
+            IEnumerable<CompassPosition> origins=session.Positions.Where(HasMapIcon);
+            if(ShowSpellbookTeleports&&session.Teleports!=null)
+                origins=origins.Concat(session.Teleports.Where(HasMapIcon).Cast<CompassPosition>());
+            return origins.OrderByDescending(p=>p.Name.EndsWith(" (Kavros)"))
                 .Select(p=>new{Position=p,Screen=IconPoint(p)})
                 .Where(p=>Math.Abs(p.Screen.X-point.X)<=12&&Math.Abs(p.Screen.Y-point.Y)<=13)
                 .OrderBy(p=>Math.Abs(p.Screen.X-point.X)+Math.Abs(p.Screen.Y-point.Y)).Select(p=>p.Position).FirstOrDefault();
         }
         private void DrawLodestone(Graphics g,PointF p,CompassPosition position)
         {LodestoneIcons.Draw(g,p,position.Name,position==SelectedOrigin,assets);}
+        public void SetSpellbookTeleports(bool show)
+        {
+            if(ShowSpellbookTeleports==show)return;
+            ShowSpellbookTeleports=show;
+            Invalidate();
+        }
         public void SetSession(CompassSession value,bool fit)
         {
             if (!fit && session == value && paintedCandidates == value.Candidates && paintedOrigin == SelectedOrigin && paintedPositionCount == value.Positions.Count) return;
@@ -234,8 +251,17 @@ namespace KavrosClueHelper
                 DrawLodestone(g,p,position);
                 if(position==SelectedOrigin)TextRenderer.DrawText(g,position.Name.Replace(" lodestone",""),Font,new Point((int)p.X+13,(int)p.Y-8),Color.Lime,Color.FromArgb(18,30,38));
             }
-            g.FillRectangle(Brushes.DarkSlateGray,2,2,99,23);
-            TextRenderer.DrawText(g,"Lodestones",Font,new Rectangle(4,3,96,21),Color.White,TextFormatFlags.HorizontalCenter|TextFormatFlags.VerticalCenter);
+            if(session!=null&&ShowSpellbookTeleports&&session.Teleports!=null)foreach(SpellbookTeleport teleport in session.Teleports)
+            {
+                if(!HasMapIcon(teleport))continue;
+                PointF p=IconPoint(teleport);if(p.X<0||p.Y<13||p.X>Width||p.Y>Height-4)continue;
+                SpellbookIcons.Draw(g,p,teleport,teleport==SelectedOrigin,assets);
+                if(teleport==SelectedOrigin)TextRenderer.DrawText(g,teleport.Name,Font,new Point((int)p.X+13,(int)p.Y-8),Color.Lime,Color.FromArgb(18,30,38));
+            }
+            g.FillRectangle(Brushes.DarkSlateGray,LodestoneButton);
+            TextRenderer.DrawText(g,"Lodestones",Font,LodestoneButton,Color.White,TextFormatFlags.HorizontalCenter|TextFormatFlags.VerticalCenter);
+            using(Brush fill=new SolidBrush(ShowSpellbookTeleports?Color.DarkSlateGray:Color.FromArgb(36,48,56)))g.FillRectangle(fill,SpellbookButton);
+            TextRenderer.DrawText(g,"Spellbooks",Font,SpellbookButton,ShowSpellbookTeleports?Color.White:Color.FromArgb(150,164,174),TextFormatFlags.HorizontalCenter|TextFormatFlags.VerticalCenter);
             LodestoneIcons.DrawCompass(g,Font,new Rectangle(0,0,Width,Height),assets);
         }
         protected override void Dispose(bool disposing){if(disposing){locationTip.Dispose();}base.Dispose(disposing);}
@@ -248,6 +274,7 @@ namespace KavrosClueHelper
         private readonly MasterClueView master=new MasterClueView();
         private readonly SlidingGuideView sliderGuide;
         private readonly ComboBox positions=new ComboBox();
+        private readonly ComboBox spellbooks=new ComboBox();
         private readonly NumericUpDown x=new NumericUpDown(),y=new NumericUpDown(),radius=new NumericUpDown();
         private bool selectingOrigin;
         private bool originSelected;
@@ -331,6 +358,7 @@ namespace KavrosClueHelper
         private int displayedCompassGeneration=-1;
         private string scanPaintKey;
         private readonly Label originStatus=new Label();
+        private readonly Label xLabel=new Label(),yLabel=new Label(),radiusLabel=new Label();
         private readonly CompassSession session;
         private readonly CompassMap map;
         private readonly ScanSession scanSession=new ScanSession();
@@ -380,8 +408,14 @@ namespace KavrosClueHelper
             collapse.Text=prefs.Collapsed?"+":"-";collapse.SetBounds(369,4,25,24);Style(collapse);Controls.Add(collapse);collapse.Click+=delegate{prefs.Collapsed=!prefs.Collapsed;collapse.Text=prefs.Collapsed?"+":"-";prefs.Save();LayoutMode();};
             summary.BackColor=BackColor;heading.BackColor=BackColor;originStatus.BackColor=BackColor;
             summary.AutoSize=false;summary.SetBounds(10,38,380,56);summary.ForeColor=KavrosTheme.Ok;Controls.Add(summary);
-            heading.SetBounds(10,38,380,23);heading.ForeColor=KavrosTheme.Ice;Controls.Add(heading);
-            map=new CompassMap(directory);map.SetBounds(10,66,380,260);map.PositionPicked+=delegate(PointF p){selectingOrigin=true;positions.SelectedIndex=-1;positions.Text="Custom position";x.Value=Clamp((decimal)Math.Round(p.X),x);y.Value=Clamp((decimal)Math.Round(p.Y),y);selectingOrigin=false;originSelected=true;RefreshCompass(false);};map.LodestonePicked+=SelectOrigin;Controls.Add(map);
+            heading.Name="CompassHeading";heading.SetBounds(10,38,380,23);heading.ForeColor=KavrosTheme.Ice;heading.AutoEllipsis=true;Controls.Add(heading);
+            xLabel.Text="X";xLabel.SetBounds(198,40,12,20);xLabel.BackColor=BackColor;xLabel.ForeColor=KavrosTheme.Text;Controls.Add(xLabel);
+            x.SetBounds(210,38,48,23);x.Maximum=6400;Controls.Add(x);
+            yLabel.Text="Y";yLabel.SetBounds(260,40,12,20);yLabel.BackColor=BackColor;yLabel.ForeColor=KavrosTheme.Text;Controls.Add(yLabel);
+            y.SetBounds(272,38,52,23);y.Maximum=12800;Controls.Add(y);
+            radiusLabel.Text="R";radiusLabel.SetBounds(326,40,12,20);radiusLabel.BackColor=BackColor;radiusLabel.ForeColor=KavrosTheme.Text;Controls.Add(radiusLabel);
+            radius.SetBounds(338,38,52,23);radius.Minimum=0;radius.Maximum=32;radius.Value=1;Controls.Add(radius);
+            map=new CompassMap(directory);map.SetBounds(10,66,380,260);map.ShowSpellbookTeleports=prefs.ShowSpellbookTeleports;SpellbookIcons.Visible=prefs.ShowSpellbookTeleports;map.PositionPicked+=delegate(PointF p){selectingOrigin=true;positions.SelectedIndex=-1;positions.Text="Custom position";spellbooks.SelectedIndex=-1;spellbooks.Text="";x.Value=Clamp((decimal)Math.Round(p.X),x);y.Value=Clamp((decimal)Math.Round(p.Y),y);selectingOrigin=false;originSelected=true;RefreshCompass(false);};map.LodestonePicked+=SelectOrigin;map.SpellbookTeleportsChanged+=delegate(bool show){ApplySpellbookTeleports(show);prefs.Save();};Controls.Add(map);
             master.SetBounds(6,36,388,397);Controls.Add(master);
             sliderGuide=new SlidingGuideView(directory);sliderGuide.SetBounds(10,98,380,182);Controls.Add(sliderGuide);
             quickSlider=ButtonAt(sliderGuide,"Use quick route",174,148,178,delegate{if(QuickSliderRequested!=null)QuickSliderRequested();});
@@ -400,6 +434,7 @@ namespace KavrosClueHelper
             scanControls.Controls.Add(scanNote);
             scanControls.Height=scanNote.Bottom+8;
             compassControls.SetBounds(10,391,380,121);Controls.Add(compassControls);
+            positions.Name="LodestonePicker";
             positions.SetBounds(0,0,304,26);positions.DropDownStyle=ComboBoxStyle.DropDown;
             positions.AutoCompleteMode=AutoCompleteMode.SuggestAppend;positions.AutoCompleteSource=AutoCompleteSource.ListItems;
             positions.Enter+=delegate{positions.SelectAll();};
@@ -417,13 +452,28 @@ namespace KavrosClueHelper
             foreach(CompassPosition p in session.Positions)positions.Items.Add(p);
             foreach(CompassPosition p in prefs.SavedPositions){positions.Items.Add(p);session.Positions.Add(p);}
             ButtonAt(compassControls,"Save",310,0,70,SavePosition);
-            LabelAt(compassControls,"X",0,34,14,23);x.SetBounds(17,31,81,25);x.Maximum=6400;compassControls.Controls.Add(x);
-            LabelAt(compassControls,"Y",107,34,14,23);y.SetBounds(124,31,81,25);y.Maximum=12800;compassControls.Controls.Add(y);
-            LabelAt(compassControls,"Radius",214,34,49,23);radius.SetBounds(266,31,52,25);radius.Minimum=0;radius.Maximum=32;radius.Value=1;compassControls.Controls.Add(radius);LabelAt(compassControls,"tiles",323,34,52,23);
+            spellbooks.Name="SpellbookPicker";
+            spellbooks.SetBounds(0,30,380,26);spellbooks.DropDownStyle=ComboBoxStyle.DropDown;
+            spellbooks.AutoCompleteMode=AutoCompleteMode.SuggestAppend;spellbooks.AutoCompleteSource=AutoCompleteSource.ListItems;
+            spellbooks.Enter+=delegate{spellbooks.SelectAll();};
+            spellbooks.KeyDown+=delegate(object sender,KeyEventArgs e)
+            {
+                if(e.KeyCode!=Keys.Enter||String.IsNullOrWhiteSpace(spellbooks.Text))return;
+                string query=spellbooks.Text.Trim();
+                var values=spellbooks.Items.OfType<SpellbookTeleport>();
+                SpellbookTeleport match=values.FirstOrDefault(v=>String.Equals(v.Name,query,StringComparison.OrdinalIgnoreCase)||String.Equals(v.ToString(),query,StringComparison.OrdinalIgnoreCase))
+                    ??values.FirstOrDefault(v=>v.MatchesQuery(query));
+                if(match==null)return;
+                SelectOrigin(match);spellbooks.DroppedDown=false;spellbooks.Select(spellbooks.Text.Length,0);e.Handled=true;e.SuppressKeyPress=true;
+            };
+            compassControls.Controls.Add(spellbooks);
+            foreach(SpellbookTeleport teleport in session.Teleports)spellbooks.Items.Add(teleport);
             originStatus.Text="Click a lodestone on the map to choose your start.";originStatus.SetBounds(0,61,380,23);originStatus.ForeColor=KavrosTheme.Gold;compassControls.Controls.Add(originStatus);
             foreach(NumericUpDown number in new[]{x,y,radius})number.ValueChanged+=delegate{if(!selectingOrigin){originSelected=true;RefreshCompass(false);}};
             positions.SelectedIndexChanged+=delegate{CompassPosition p=positions.SelectedItem as CompassPosition;if(p!=null&&!selectingOrigin)SelectOrigin(p);};
             positions.TextChanged+=delegate{if(!selectingOrigin&&(positions.SelectedItem==null||!String.Equals(((CompassPosition)positions.SelectedItem).Name,positions.Text,StringComparison.OrdinalIgnoreCase))){originSelected=false;map.SelectedOrigin=null;RefreshCompass(false);}};
+            spellbooks.SelectedIndexChanged+=delegate{SpellbookTeleport p=spellbooks.SelectedItem as SpellbookTeleport;if(p!=null&&!selectingOrigin)SelectOrigin(p);};
+            spellbooks.TextChanged+=delegate{SpellbookTeleport chosen=spellbooks.SelectedItem as SpellbookTeleport;if(!selectingOrigin&&(chosen==null||(!String.Equals(chosen.ToString(),spellbooks.Text,StringComparison.OrdinalIgnoreCase)&&!String.Equals(chosen.Name,spellbooks.Text,StringComparison.OrdinalIgnoreCase)))){originSelected=false;map.SelectedOrigin=null;RefreshCompass(false);}};
             record.Text="Record direction";record.SetBounds(0,90,168,28);Style(record);compassControls.Controls.Add(record);
             record.Click+=delegate{if(originSelected&&session.Record(SelectedPosition(),DateTime.UtcNow)){originSelected=false;map.SelectedOrigin=null;RefreshCompass(true);}};
             undoOrContinue=ButtonAt(compassControls,"Undo",176,90,82,delegate{if(session.HasPrevious)session.ResumePrevious();else session.Undo();RefreshCompass(true);});
@@ -489,14 +539,25 @@ namespace KavrosClueHelper
         }
         private void SelectOrigin(CompassPosition position)
         {
-            selectingOrigin=true;positions.SelectedItem=position;positions.Text=position.Name;x.Value=Clamp((decimal)position.X,x);y.Value=Clamp((decimal)position.Y,y);radius.Value=Clamp((decimal)position.Radius,radius);selectingOrigin=false;originSelected=true;map.SelectedOrigin=position;RefreshCompass(false);
+            selectingOrigin=true;
+            SpellbookTeleport teleport=position as SpellbookTeleport;
+            if(teleport!=null){spellbooks.SelectedItem=teleport;spellbooks.Text=teleport.ToString();positions.SelectedIndex=-1;positions.Text=teleport.Name;}
+            else{positions.SelectedItem=position;positions.Text=position.Name;spellbooks.SelectedIndex=-1;spellbooks.Text="";}
+            x.Value=Clamp((decimal)position.X,x);y.Value=Clamp((decimal)position.Y,y);radius.Value=Clamp((decimal)position.Radius,radius);selectingOrigin=false;originSelected=true;map.SelectedOrigin=position;RefreshCompass(false);
+        }
+        public void ApplySpellbookTeleports(bool show)
+        {
+            prefs.ShowSpellbookTeleports=show;
+            SpellbookIcons.Visible=show;
+            map.SetSpellbookTeleports(show);
+            master.Invalidate();
         }
         private static decimal Clamp(decimal value,NumericUpDown control){return Math.Max(control.Minimum,Math.Min(value,control.Maximum));}
         private CompassPosition SelectedPosition(){return new CompassPosition{Name=String.IsNullOrWhiteSpace(positions.Text)?"Custom position":positions.Text,X=(float)x.Value,Y=(float)y.Value,Radius=(double)radius.Value};}
         private void SavePosition()
         {
             CompassPosition p=SelectedPosition();p.Name=p.Name.Replace('\t',' ').Replace('\r',' ').Replace('\n',' ').Trim();if(p.Name.Length>80)p.Name=p.Name.Substring(0,80);
-            if(session.Positions.Any(v=>v.Name==p.Name)&&!prefs.SavedPositions.Any(v=>v.Name==p.Name))p.Name+=" (Kavros)";
+            if((session.Positions.Any(v=>v.Name==p.Name)||session.Teleports.Any(v=>v.Name==p.Name))&&!prefs.SavedPositions.Any(v=>v.Name==p.Name))p.Name+=" (Kavros)";
             CompassPosition old=prefs.SavedPositions.FirstOrDefault(v=>v.Name==p.Name);
             if(old!=null){prefs.SavedPositions.Remove(old);positions.Items.Remove(old);session.Positions.Remove(old);}
             prefs.SavedPositions.Add(p);session.Positions.Add(p);positions.Items.Add(p);positions.SelectedItem=p;prefs.Save();
@@ -582,7 +643,7 @@ namespace KavrosClueHelper
             if (mode != PuzzleKind.Compass) return;
             if(displayedCompassGeneration!=session.Generation)
             {
-                displayedCompassGeneration=session.Generation;selectingOrigin=true;positions.SelectedIndex=-1;positions.Text="";x.Value=0;y.Value=0;radius.Value=1;selectingOrigin=false;
+                displayedCompassGeneration=session.Generation;selectingOrigin=true;positions.SelectedIndex=-1;positions.Text="";spellbooks.SelectedIndex=-1;spellbooks.Text="";x.Value=0;y.Value=0;radius.Value=1;selectingOrigin=false;
                 originSelected=false;map.SelectedOrigin=null;map.Overview();
             }
             if(undoOrContinue!=null)undoOrContinue.Text=session.HasPrevious?"Continue":"Undo";
@@ -600,10 +661,10 @@ namespace KavrosClueHelper
             if(mode==PuzzleKind.Compass)summary.Text=session.Summary;
             if(mode==PuzzleKind.Compass&&session.Candidates.Count==1&&session.Bearings.Count>=2&&!(session.Current!=null&&session.Current.Solved))
             {
-                PointF target=session.Candidates[0];CompassPosition nearby=session.Positions.OrderBy(p=>CompassMath.Distance(p.Point,target)).FirstOrDefault();
+                PointF target=session.Candidates[0];CompassPosition nearby=session.Positions.Concat(session.Teleports.Cast<CompassPosition>()).OrderBy(p=>CompassMath.Distance(p.Point,target)).FirstOrDefault();
                 if(nearby!=null)summary.Text="Matching spot: "+target.X+", "+target.Y+". Verify X before digging.\nClosest listed: "+nearby.Name+" ("+Math.Round(CompassMath.Distance(nearby.Point,target))+" tiles).";
             }
-            if(mode==PuzzleKind.Compass)originStatus.Text=originSelected?"Start: "+positions.Text:"Type a lodestone name or click its map icon.";
+            if(mode==PuzzleKind.Compass)originStatus.Text=originSelected?"Start: "+(String.IsNullOrWhiteSpace(spellbooks.Text)?positions.Text:spellbooks.Text):"Type a lodestone or spellbook teleport, or click its map icon.";
             record.Enabled=originSelected&&session.CanRecord(SelectedPosition(),DateTime.UtcNow);
             if(mode==PuzzleKind.Compass)map.SetSession(session,fit);
         }
@@ -631,6 +692,10 @@ namespace KavrosClueHelper
                 if(ClientSize!=wanted)ClientSize=wanted;
                 master.Visible=expanded&&emote;sliderGuide.Visible=expanded&&sliding;map.Visible=compassControls.Visible=expanded&&compass;
                 scanMap.Visible=scanControls.Visible=expanded&&scan;heading.Visible=expanded&&(compass||scan);
+                heading.Width=compass?186:380;
+                bool coords=expanded&&compass;
+                x.Visible=y.Visible=radius.Visible=xLabel.Visible=yLabel.Visible=radiusLabel.Visible=coords;
+                if(coords){xLabel.BringToFront();x.BringToFront();yLabel.BringToFront();y.BringToFront();radiusLabel.BringToFront();radius.BringToFront();}
                 summary.Visible=expanded&&!emote;footer.Visible=expanded;
                 summary.Top=compass||scan?scanGuide.Top:38;summary.Height=scan?scanGuide.Height:56;
                 if(scan){scanControls.SetBounds(scanControlsBox.X,scanControlsBox.Y,scanControlsBox.Width,scanControlsBox.Height);scanControls.BringToFront();}

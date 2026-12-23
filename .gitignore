@@ -444,6 +444,7 @@ FodyWeavers.xsd
 /KavrosClueHelper.exe.config
 /Velopack.dll
 /Newtonsoft.Json.dll
+/WinRTStubs.dll
 /source/packages/
 /publish/
 /release-out/

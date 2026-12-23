@@ -27,10 +27,31 @@ namespace KavrosClueHelper
                 if (number != null) { number.BackColor = KavrosTheme.Input; number.ForeColor = KavrosTheme.Text; }
             }
             foreach (NumericUpDown number in new[] { x, y, radius }) { number.BackColor = KavrosTheme.Input; number.ForeColor = KavrosTheme.Text; }
-            positions.BackColor = KavrosTheme.Input; positions.ForeColor = KavrosTheme.Text;
+            StyleCompassCombo(positions);
+            StyleCompassCombo(spellbooks);
             KavrosTheme.StyleCombo(scanFloor);
             // Keep the 400px panel width and every mode's original geometry:
             // compass/scan/slider tools and footer must continue to fit.
+        }
+
+        private static void StyleCompassCombo(ComboBox combo)
+        {
+            combo.FlatStyle = FlatStyle.Flat;
+            combo.BackColor = Color.White;
+            combo.ForeColor = Color.FromArgb(16, 24, 32);
+            combo.DrawMode = DrawMode.OwnerDrawFixed;
+            combo.ItemHeight = 18;
+            combo.DrawItem += DrawCompassComboItem;
+        }
+        private static void DrawCompassComboItem(object sender, DrawItemEventArgs e)
+        {
+            ComboBox combo = (ComboBox)sender;
+            bool selected = (e.State & DrawItemState.Selected) == DrawItemState.Selected;
+            Color back = selected ? Color.FromArgb(220, 232, 242) : Color.White;
+            Color ink = Color.FromArgb(16, 24, 32);
+            using (Brush fill = new SolidBrush(back)) e.Graphics.FillRectangle(fill, e.Bounds);
+            string text = e.Index >= 0 ? combo.Items[e.Index].ToString() : combo.Text;
+            TextRenderer.DrawText(e.Graphics, text ?? "", combo.Font, e.Bounds, ink, back, TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
         }
 
         // A saved clue stays on the panel after its scroll closes, but it is

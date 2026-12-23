@@ -64,6 +64,8 @@ namespace KavrosClueHelper
                 if(args.Length>0 && args[0]=="--master-test") return MasterRegressionTests.Run(args.Length>1 ? args[1] : "master-test-results.txt");
                 if(args.Length>0 && args[0]=="--discovery-test") return DiscoveryRegressionTests.Run(args.Length>1 ? args[1] : "discovery-test-results.txt");
                 if(args.Length>0 && args[0]=="--compass-test") return CompassRegressionTests.Run(args.Length>1 ? args[1] : "compass-test-results.txt");
+                if(args.Length>0 && args[0]=="--spellbook-test") return SpellbookRegressionTests.Run(args.Length>1 ? args[1] : "spellbook-test-results.txt");
+                if(args.Length>0 && args[0]=="--spellbook-render") return SpellbookRegressionTests.Render(args.Length>1 ? args[1] : "/opt/cursor/artifacts");
                 if(args.Length>0 && args[0]=="--robustness-test") return RobustnessRegressionTests.Run(args.Length>1 ? args[1] : "robustness-test-results.txt");
                 if (args.Length > 0 && args[0] == "--self-test")
                 {
@@ -76,6 +78,8 @@ namespace KavrosClueHelper
                     if(windows!=0) return windows;
                     int maps=MapIconRegressionTests.Run(report);
                     if(maps!=0) return maps;
+                    int spellbooks=SpellbookRegressionTests.Run(report);
+                    if(spellbooks!=0) return spellbooks;
                     int analysis=AnalysisRegressionTests.Run(report);
                     if(analysis!=0) return analysis;
                     int towerPoll=TowerPollingTests.Run(report);
