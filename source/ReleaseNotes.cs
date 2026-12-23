@@ -28,7 +28,10 @@ namespace KavrosClueHelper
         }
         internal static string Text()
         {
-            return "v0.9.20\r\n"
+            return "v0.9.21\r\n"
+                + "Compass dropdowns stay open when clicked. The two compass dropdowns are the same size and back to the dark colour. Four missing spellbook teleports were added: Western Kharazi Jungle, Mountain Camp, North-western Anachronia, and Eastern Anachronia.\r\n"
+                + "\r\n"
+                + "v0.9.20\r\n"
                 + "Compass clues now have spellbook teleports, with map icons and a Spellbooks toggle beside Lodestones.\r\n"
                 + "\r\n"
                 + "v0.9.19\r\n"

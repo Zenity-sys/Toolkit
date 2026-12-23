@@ -1,5 +1,10 @@
 # Kavros Clue Helper
 
+## 0.9.21
+
+**Compass**
+- Compass dropdowns stay open when clicked. The two compass dropdowns are the same size and back to the dark colour. Four missing spellbook teleports were added: Western Kharazi Jungle, Mountain Camp, North-western Anachronia, and Eastern Anachronia.
+
 ## 0.9.20
 
 **Compass**
