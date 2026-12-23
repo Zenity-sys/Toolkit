@@ -28,7 +28,10 @@ namespace KavrosClueHelper
         }
         internal static string Text()
         {
-            return "v0.9.19\r\n"
+            return "v0.9.20\r\n"
+                + "Compass clues now have spellbook teleports, with map icons and a Spellbooks toggle beside Lodestones.\r\n"
+                + "\r\n"
+                + "v0.9.19\r\n"
                 + "Ourania altar clue tidied up: removed the slow Amulet of farming route.\r\n"
                 + "\r\n"
                 + "v0.9.18\r\n"

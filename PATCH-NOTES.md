@@ -1,3 +1,9 @@
+# Kavros Clue Helper v0.9.20
+
+Compass clues now have spellbook teleports, with map icons and a Spellbooks toggle beside Lodestones.
+
+Settings shows **Made by Zenity  ·  v0.9.20**. The full notes are in CHANGELOG.md.
+
 # Kavros Clue Helper v0.9.19
 
 Ourania altar clue tidied up: removed the slow Amulet of farming route.
