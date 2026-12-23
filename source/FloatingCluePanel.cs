@@ -436,6 +436,7 @@ namespace KavrosClueHelper
             compassControls.SetBounds(10,391,380,121);Controls.Add(compassControls);
             positions.Name="LodestonePicker";
             positions.SetBounds(0,0,304,26);positions.DropDownStyle=ComboBoxStyle.DropDown;
+            KeepCompassDropdownOpen(positions);
             positions.AutoCompleteMode=AutoCompleteMode.SuggestAppend;positions.AutoCompleteSource=AutoCompleteSource.ListItems;
             positions.Enter+=delegate{positions.SelectAll();};
             positions.KeyDown+=delegate(object sender,KeyEventArgs e)
@@ -453,7 +454,8 @@ namespace KavrosClueHelper
             foreach(CompassPosition p in prefs.SavedPositions){positions.Items.Add(p);session.Positions.Add(p);}
             ButtonAt(compassControls,"Save",310,0,70,SavePosition);
             spellbooks.Name="SpellbookPicker";
-            spellbooks.SetBounds(0,30,380,26);spellbooks.DropDownStyle=ComboBoxStyle.DropDown;
+            spellbooks.SetBounds(0,30,304,26);spellbooks.DropDownStyle=ComboBoxStyle.DropDown;
+            KeepCompassDropdownOpen(spellbooks);
             spellbooks.AutoCompleteMode=AutoCompleteMode.SuggestAppend;spellbooks.AutoCompleteSource=AutoCompleteSource.ListItems;
             spellbooks.Enter+=delegate{spellbooks.SelectAll();};
             spellbooks.KeyDown+=delegate(object sender,KeyEventArgs e)
@@ -742,6 +744,20 @@ namespace KavrosClueHelper
             catch(EntryPointNotFoundException){}
         }
         // A click still reaches the button or the map. It must not pull Kavros out of the foreground.
+        // The panel stays WS_EX_NOACTIVATE so Kavros keeps the foreground. Opening a
+        // compass dropdown briefly activates the panel, then the game takes the
+        // foreground back and the list closes on that same click. Reopen the list
+        // when that immediate close happens so a lodestone or teleport can be picked.
+        private void KeepCompassDropdownOpen(ComboBox combo)
+        {
+            bool openedByThisClick = false;
+            combo.DropDown += delegate { openedByThisClick = true; };
+            combo.MouseUp += delegate
+            {
+                if (openedByThisClick && !combo.DroppedDown) combo.DroppedDown = true;
+                openedByThisClick = false;
+            };
+        }
         protected override void WndProc(ref Message m)
         {
             if(m.Msg==0x21){base.WndProc(ref m);m.Result=new IntPtr(3);return;}

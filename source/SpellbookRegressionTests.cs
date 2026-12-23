@@ -24,7 +24,7 @@ namespace KavrosClueHelper
                 Check(File.Exists(Path.Combine(assets, "compass", "spellbook-teleports.tsv")), "spellbook teleport table is installed");
                 var session = new CompassSession(assets);
                 Check(session.Positions.Count == 28, "lodestone list stays at 28");
-                Check(session.Teleports.Count == 37, "all requested solo spellbook teleports are loaded");
+                Check(session.Teleports.Count == 41, "all requested solo spellbook teleports are loaded");
                 string[] forbidden = { "Home Teleport", "House Teleport", "War's Retreat", "Wendlewick", "Tele-other", "Tele Group", "Tele-group", "lodestone" };
                 foreach (string bad in forbidden)
                     Check(!session.Teleports.Any(t => t.Name.IndexOf(bad, StringComparison.OrdinalIgnoreCase) >= 0 || t.ToString().IndexOf(bad, StringComparison.OrdinalIgnoreCase) >= 0), "spellbook list omits " + bad);
@@ -32,6 +32,10 @@ namespace KavrosClueHelper
                 Check(session.Teleports.Any(t => t.Name == "Varrock Teleport" && t.X == 3211 && t.Y == 3434), "Varrock Teleport uses the square landing");
                 Check(session.Teleports.Any(t => t.Name == "Paddewwa" && t.Y == 9882), "Paddewwa keeps the Edgeville Dungeon landing");
                 Check(session.Teleports.Any(t => t.Name == "Moonclan" && t.X == 2112 && t.Y == 3916), "Moonclan lands on Lunar Isle");
+                Check(session.Teleports.Any(t => t.Name == "Western Kharazi Jungle Teleport" && t.Spellbook == "Lunar" && t.X == 2803 && t.Y == 2917), "Western Kharazi Jungle Teleport uses the wiki landing");
+                Check(session.Teleports.Any(t => t.Name == "Mountain Camp Teleport" && t.Spellbook == "Lunar" && t.X == 2785 && t.Y == 3664), "Mountain Camp Teleport uses the wiki landing");
+                Check(session.Teleports.Any(t => t.Name == "North-western Anachronia Teleport" && t.Spellbook == "Standard" && t.X == 5316 && t.Y == 2494), "North-western Anachronia Teleport uses the wiki surface landing");
+                Check(session.Teleports.Any(t => t.Name == "Eastern Anachronia Teleport" && t.Spellbook == "Standard" && t.X == 5600 && t.Y == 2331), "Eastern Anachronia Teleport uses the wiki surface landing");
                 Check(session.Teleports.Select(t => t.Spellbook).Distinct().OrderBy(s => s).SequenceEqual(new[] { "All", "Ancient", "Lunar", "Standard" }), "every teleport is labelled by spellbook");
                 foreach (SpellbookTeleport teleport in session.Teleports)
                 {
@@ -41,7 +45,8 @@ namespace KavrosClueHelper
                         Check(image.Width >= 24 && image.Height >= 24 && image.GetPixel(0, 0).A == 0, "icon for " + teleport.Name + " is a transparent badge");
                 }
                 Check(session.Teleports.Count(SpellbookTeleports.OnCompassMap) >= 30, "most spellbook landings sit on the compass map");
-                Check(!session.Teleports.Where(t => t.Name == "Mazcab" || t.Name == "Anachronia Teleport" || t.Name == "Lost Grove" || t.Name == "Paddewwa").Any(SpellbookTeleports.OnCompassMap), "off-map and dungeon landings stay off the surface compass map");
+                Check(!session.Teleports.Where(t => t.Name == "Mazcab" || t.Name == "Anachronia Teleport" || t.Name == "North-western Anachronia Teleport" || t.Name == "Eastern Anachronia Teleport" || t.Name == "Lost Grove" || t.Name == "Paddewwa").Any(SpellbookTeleports.OnCompassMap), "off-map and dungeon landings stay off the surface compass map");
+                Check(session.Teleports.Where(t => t.Name == "Western Kharazi Jungle Teleport" || t.Name == "Mountain Camp Teleport").All(SpellbookTeleports.OnCompassMap), "Kharazi and Mountain Camp land on the compass map");
 
                 string prefsPath = Path.Combine(Path.GetTempPath(), "kavros-spellbook-" + DateTime.UtcNow.Ticks.ToString() + ".txt");
                 try
@@ -77,7 +82,7 @@ namespace KavrosClueHelper
                 {
                     panel.SetCompass(false);
                     ComboBox picker = panel.Controls.OfType<Panel>().SelectMany(p => p.Controls.OfType<ComboBox>()).Single(c => c.Name == "SpellbookPicker");
-                    Check(picker.Items.OfType<SpellbookTeleport>().Count() == 37, "compass spellbook dropdown lists every teleport");
+                    Check(picker.Items.OfType<SpellbookTeleport>().Count() == 41, "compass spellbook dropdown lists every teleport");
                     Check(picker.Items.OfType<SpellbookTeleport>().Any(t => t.ToString() == "Standard: Varrock Teleport"), "dropdown labels teleports by spellbook");
                     Check(picker.Items.OfType<SpellbookTeleport>().Any(t => t.ToString() == "Ancient: Paddewwa"), "dropdown includes Ancient teleports");
                     Check(picker.Items.OfType<SpellbookTeleport>().Any(t => t.ToString() == "Lunar: Ourania"), "dropdown includes Lunar teleports");
@@ -91,10 +96,14 @@ namespace KavrosClueHelper
                     Check(x.Value == 2759 && y.Value == 3478, "choosing a spellbook teleport fills the same start coordinates as a lodestone");
                     var map = panel.Controls.OfType<CompassMap>().Single();
                     Check(map.SelectedOrigin == camelot, "choosing a spellbook teleport marks that map icon");
-                    Check(picker.BackColor.ToArgb() == Color.White.ToArgb() && picker.ForeColor.GetBrightness() < 0.3F, "spellbook dropdown uses a white background and dark text");
+                    Check(picker.BackColor.ToArgb() == KavrosTheme.Input.ToArgb() && picker.ForeColor.ToArgb() == KavrosTheme.Text.ToArgb(), "spellbook dropdown uses the dark input background and light text");
                     ComboBox lodestones = panel.Controls.OfType<Panel>().SelectMany(p => p.Controls.OfType<ComboBox>()).Single(c => c.Name == "LodestonePicker");
-                    Check(lodestones.BackColor.ToArgb() == Color.White.ToArgb() && lodestones.ForeColor.GetBrightness() < 0.3F, "lodestone dropdown uses a white background and dark text");
-                    Check(picker.Top >= lodestones.Bottom && picker.Width >= 360, "the two compass dropdowns stack cleanly under the map");
+                    Check(lodestones.BackColor.ToArgb() == KavrosTheme.Input.ToArgb() && lodestones.ForeColor.ToArgb() == KavrosTheme.Text.ToArgb(), "lodestone dropdown uses the dark input background and light text");
+                    Check(picker.Width == lodestones.Width && picker.Height == lodestones.Height, "the two compass dropdowns are the same width and height");
+                    Check(picker.Top >= lodestones.Bottom, "the two compass dropdowns stack cleanly under the map");
+                    Button save = panel.Controls.OfType<Panel>().SelectMany(p => p.Controls.OfType<Button>()).Single(b => b.Text == "Save");
+                    Check(save.Left >= lodestones.Right && save.Width >= 60, "Save stays beside the lodestone dropdown");
+                    Check(picker.Items.OfType<SpellbookTeleport>().Any(t => t.Name == "Western Kharazi Jungle Teleport") && picker.Items.OfType<SpellbookTeleport>().Any(t => t.Name == "Mountain Camp Teleport") && picker.Items.OfType<SpellbookTeleport>().Any(t => t.Name == "North-western Anachronia Teleport") && picker.Items.OfType<SpellbookTeleport>().Any(t => t.Name == "Eastern Anachronia Teleport"), "dropdown includes the four added solo teleports");
                     typeof(CompassMap).GetMethod("OnMouseDown", BindingFlags.NonPublic | BindingFlags.Instance).Invoke(map, new object[] { new MouseEventArgs(MouseButtons.Left, 1, 150, 12, 0) });
                     typeof(CompassMap).GetMethod("OnMouseUp", BindingFlags.NonPublic | BindingFlags.Instance).Invoke(map, new object[] { new MouseEventArgs(MouseButtons.Left, 1, 150, 12, 0) });
                     Check(!map.ShowSpellbookTeleports && !SpellbookIcons.Visible, "the compass Spellbooks button hides spellbook icons immediately");
@@ -139,12 +148,35 @@ namespace KavrosClueHelper
                     panel.RefreshCompass(false);
                     ComboBox lodestonePicker = panel.Controls.OfType<Panel>().SelectMany(p => p.Controls.OfType<ComboBox>()).Single(c => c.Name == "LodestonePicker");
                     lodestonePicker.SelectedItem = session.Positions.Single(p => p.Name == "Varrock lodestone");
+                    panel.Refresh();
                     Application.DoEvents();
+                    System.Threading.Thread.Sleep(250);
+                    Application.DoEvents();
+                    SaveScreen(panel, Path.Combine(directory, "compass-dropdowns-closed.png"), 0);
                     SaveScreen(panel, Path.Combine(directory, "compass-spellbook-toggles-on.png"), 0);
-                    ComboBox picker = panel.Controls.OfType<Panel>().SelectMany(p => p.Controls.OfType<ComboBox>()).Single(c => c.Name == "SpellbookPicker");
-                    picker.DroppedDown = true;
+                    ClickCombo(lodestonePicker);
                     Application.DoEvents();
-                    SaveScreen(panel, Path.Combine(directory, "compass-spellbook-dropdown-open.png"), 280);
+                    System.Threading.Thread.Sleep(200);
+                    Application.DoEvents();
+                    if (!lodestonePicker.DroppedDown) throw new Exception("Lodestone dropdown closed after the click.");
+                    SaveScreen(panel, Path.Combine(directory, "compass-lodestone-dropdown-open.png"), 280);
+                    lodestonePicker.DroppedDown = false;
+                    Application.DoEvents();
+                    ComboBox picker = panel.Controls.OfType<Panel>().SelectMany(p => p.Controls.OfType<ComboBox>()).Single(c => c.Name == "SpellbookPicker");
+                    ClickCombo(picker);
+                    Application.DoEvents();
+                    System.Threading.Thread.Sleep(200);
+                    Application.DoEvents();
+                    if (!picker.DroppedDown) throw new Exception("Spellbook dropdown closed after the click.");
+                    SaveScreen(panel, Path.Combine(directory, "compass-spellbook-dropdown-open.png"), 320);
+                    ShowDropdownItem(picker, "North-western Anachronia Teleport");
+                    Application.DoEvents();
+                    if (!picker.DroppedDown) throw new Exception("Spellbook dropdown closed while showing the Anachronia teleports.");
+                    SaveScreen(panel, Path.Combine(directory, "compass-spellbook-dropdown-anachronia.png"), 320);
+                    ShowDropdownItem(picker, "Western Kharazi Jungle Teleport");
+                    Application.DoEvents();
+                    if (!picker.DroppedDown) throw new Exception("Spellbook dropdown closed while showing the Lunar teleports.");
+                    SaveScreen(panel, Path.Combine(directory, "compass-spellbook-dropdown-lunar.png"), 320);
                     picker.DroppedDown = false;
                     var map = panel.Controls.OfType<CompassMap>().Single();
                     map.Overview();
@@ -159,6 +191,12 @@ namespace KavrosClueHelper
                     Zoom(map, 2973, 3900, 360);
                     Application.DoEvents();
                     SaveControl(map, Path.Combine(directory, "compass-map-wilderness-spellbooks-on.png"));
+                    Zoom(map, 2803, 2917, 280);
+                    Application.DoEvents();
+                    SaveControl(map, Path.Combine(directory, "compass-map-kharazi-spellbooks-on.png"));
+                    Zoom(map, 2785, 3664, 280);
+                    Application.DoEvents();
+                    SaveControl(map, Path.Combine(directory, "compass-map-mountain-camp-spellbooks-on.png"));
                     panel.ApplySpellbookTeleports(false);
                     map.Overview();
                     Application.DoEvents();
@@ -185,6 +223,22 @@ namespace KavrosClueHelper
                 File.WriteAllText(Path.Combine(directory, "spellbook-render-error.txt"), e.ToString());
                 return 1;
             }
+        }
+        private static void ShowDropdownItem(ComboBox combo, string name)
+        {
+            for (int i = 0; i < combo.Items.Count; i++)
+            {
+                SpellbookTeleport item = combo.Items[i] as SpellbookTeleport;
+                if (item != null && item.Name == name) { combo.SelectedIndex = Math.Max(0, i - 1); return; }
+            }
+        }
+        private static void ClickCombo(ComboBox combo)
+        {
+            Rectangle screen = combo.RectangleToScreen(combo.ClientRectangle);
+            int x = screen.Right - 8;
+            int y = screen.Top + screen.Height / 2;
+            var start = new System.Diagnostics.ProcessStartInfo("xdotool", "mousemove " + x + " " + y + " click 1") { UseShellExecute = false };
+            using (var process = System.Diagnostics.Process.Start(start)) process.WaitForExit();
         }
         private static void Zoom(CompassMap map, float x, float y, double span)
         {
