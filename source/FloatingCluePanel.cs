@@ -888,9 +888,9 @@ namespace KavrosClueHelper
             {
                 int right=ClientSize.Width-10;
                 radius.SetBounds(right-52,38,52,23);radiusLabel.SetBounds(right-64,40,12,20);
-                y.SetBounds(right-116,38,52,23);yLabel.SetBounds(right-128,40,12,20);
-                x.SetBounds(right-176,38,48,23);xLabel.SetBounds(right-188,40,12,20);
-                heading.Width=Math.Max(80,xLabel.Left-16);
+                y.SetBounds(right-118,38,52,23);yLabel.SetBounds(right-130,40,12,20);
+                x.SetBounds(right-180,38,48,23);xLabel.SetBounds(right-192,40,12,20);
+                heading.Width=Math.Max(80,xLabel.Left-12);
                 map.SetBounds(10,66,inner,260+extraH);
                 compassControls.SetBounds(10,map.Bottom+65,inner,121);
                 positions.Width=Math.Max(120,inner-76);
