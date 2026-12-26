@@ -1,5 +1,13 @@
 # Kavros Clue Helper
 
+## 0.9.22
+
+**Clues**
+- Northern Burthorpe drawers now say to pickpocket Penda for the key in the house north of the Heroes' Guild. You must have the clue.
+
+**Panel**
+- Drag the right or bottom edge of the floating clue panel to make it bigger. The size is kept after a restart, and the panel cannot be dragged smaller than its usual size.
+
 ## 0.9.21
 
 **Compass**

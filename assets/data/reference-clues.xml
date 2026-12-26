@@ -673,7 +673,7 @@ Tile 2905, 3189 | level 0</details>
   <clue id="194" tier="medium" type="cryptic" heading="Northern Burthorpe houses" action="Search Drawers" x="2928" y="3552" width="1" height="1" level="0">
     <text>Go to the village being attacked by trolls and search the drawers in one of the houses.</text>
     <details>Fastest: Burthorpe lodestone.
-Final step: Go north to the houses. Enter the house at the pin and search its drawers.
+Final step: Pickpocket Penda in the house north of the Heroes' Guild for the key. You must have the clue. Then go north to the houses, enter the house at the pin and search its drawers.
 Clue: Search Drawers (Northern Burthorpe houses).
 Tile 2928, 3552 | level 0</details>
   </clue>

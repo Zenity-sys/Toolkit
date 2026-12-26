@@ -30,8 +30,8 @@ namespace KavrosClueHelper
             KavrosTheme.StyleCombo(positions);
             KavrosTheme.StyleCombo(spellbooks);
             KavrosTheme.StyleCombo(scanFloor);
-            // Keep the 400px panel width and every mode's original geometry:
-            // compass/scan/slider tools and footer must continue to fit.
+            // Default geometry stays 400px wide. A larger saved size still
+            // keeps compass/scan/slider tools and the footer readable.
         }
 
         // A saved clue stays on the panel after its scroll closes, but it is
