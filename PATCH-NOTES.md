@@ -1,3 +1,9 @@
+# Kavros Clue Helper v0.9.22
+
+Northern Burthorpe drawers now say to pickpocket Penda for the key in the house north of the Heroes' Guild. You must have the clue. Drag the right or bottom edge of the floating clue panel to make it bigger. The size is kept after a restart, and the panel cannot be dragged smaller than its usual size.
+
+Settings shows **Made by Zenity  ·  v0.9.22**. The full notes are in CHANGELOG.md.
+
 # Kavros Clue Helper v0.9.21
 
 Compass dropdowns stay open when clicked. The two compass dropdowns are the same size and back to the dark colour. Four missing spellbook teleports were added: Western Kharazi Jungle, Mountain Camp, North-western Anachronia, and Eastern Anachronia.

@@ -138,7 +138,9 @@ namespace KavrosClueHelper
         private string mapPath="";
         public string MapPath { get { return mapPath; } }
         private float Span {get{return Math.Max(72,Math.Max(clue.Area.Width,clue.Area.Height)*3)/zoom;}}
-        private Rectangle MapBox {get{return new Rectangle(8,43,Math.Max(1,Width-16),139);}}
+        private int MapHeight {get{return 139+Math.Max(0,Height-397)*2/5;}}
+        private int DetailsTop {get{return 43+MapHeight+20;}}
+        private Rectangle MapBox {get{return new Rectangle(8,43,Math.Max(1,Width-16),MapHeight);}}
         private readonly ReferenceDetailsView details=new ReferenceDetailsView();
         public MasterClueView()
         {
@@ -149,7 +151,7 @@ namespace KavrosClueHelper
             MouseUp+=delegate{drag=null;Capture=false;};
             MouseCaptureChanged+=delegate{if(!Capture)drag=null;};
             details.BackColor=KavrosTheme.Panel;details.ForeColor=KavrosTheme.TextSoft;details.Font=new Font("Segoe UI",9F);details.Visible=false;Controls.Add(details);
-            Resize+=delegate{details.SetBounds(8,202,Math.Max(1,Width-16),Math.Max(1,Height-208));};
+            Resize+=delegate{details.SetBounds(8,DetailsTop,Math.Max(1,Width-16),Math.Max(1,Height-DetailsTop-6));};
         }
         private static string HideCoordinates(string value)
         {
@@ -191,7 +193,7 @@ namespace KavrosClueHelper
             string travel=value==null?"":HideCoordinates(value.Travel);
             details.Visible=travel.Length>0;
             details.Text=travel;
-            details.SetBounds(8,202,Math.Max(1,Width-16),Math.Max(1,Height-208));
+            details.SetBounds(8,DetailsTop,Math.Max(1,Width-16),Math.Max(1,Height-DetailsTop-6));
             Invalidate();
         }
         protected override void OnPaint(PaintEventArgs e)

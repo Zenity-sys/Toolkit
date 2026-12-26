@@ -123,7 +123,9 @@ namespace KavrosClueHelper
                 string prefFile=Path.Combine(dir,"test-overlay-preferences.txt");
                 Check(!new OverlayPreferences(prefFile).BlurPreview,"live preview blur is off until the player turns it on");
                 var preferences=new OverlayPreferences(prefFile);preferences.Offset=new Point(-45,106);preferences.BlurPreview=true;preferences.SavedPositions.Add(new CompassPosition{Name="Kavros test",X=3000,Y=3300,Radius=2});preferences.Save();
-                var loaded=new OverlayPreferences(prefFile);Check(loaded.Offset==preferences.Offset&&loaded.SavedPositions.Single().Name=="Kavros test"&&loaded.BlurPreview,"panel position, blur and custom Kavros coordinates persist");File.Delete(prefFile);
+                var loaded=new OverlayPreferences(prefFile);Check(loaded.Offset==preferences.Offset&&loaded.SavedPositions.Single().Name=="Kavros test"&&loaded.BlurPreview,"panel position, blur and custom Kavros coordinates persist");
+                preferences.PanelWidth=540;preferences.PanelHeight=620;preferences.Save();
+                loaded=new OverlayPreferences(prefFile);Check(loaded.PanelWidth==540&&loaded.PanelHeight==620,"the floating panel size persists");File.Delete(prefFile);
                 using(Bitmap small=new Bitmap(10,10))using(Bitmap grown=new Bitmap(40,40))using(Graphics up=Graphics.FromImage(grown))
                 {PreviewStyle.DrawSharp(up,small,new Rectangle(0,0,40,40));Check(up.InterpolationMode==InterpolationMode.NearestNeighbor,"a sharp preview keeps pixels when scaling up");}
                 using(Bitmap large=new Bitmap(80,80))using(Bitmap shrunk=new Bitmap(40,40))using(Graphics down=Graphics.FromImage(shrunk))
@@ -152,6 +154,25 @@ namespace KavrosClueHelper
                     Check(panel.Controls.OfType<MasterClueView>().Single().Visible&&!panel.Controls.OfType<CompassMap>().Single().Visible,"master card replaces the compass controls");
                     Check(panel.Height==480+WhatsNewLayout.PanelExtra,"master guidance switches into its compact map card");
                     panel.SetPuzzle(new DetectedPuzzle{Kind=PuzzleKind.Towers},"Corners show clicks left. Green 0 means complete.");Check(panel.Height==140+WhatsNewLayout.PanelExtra,"puzzle guidance uses a small panel");
+                    panel.DismissReleaseNotes();
+                    panel.SetPuzzle(new DetectedPuzzle{Kind=PuzzleKind.EmoteClue,Master=new ReferenceClueReader(assets).Clues.Single(c=>c.Card.Id==194).Card},"");
+                    System.Windows.Forms.Application.DoEvents();
+                    Check(panel.Width==400&&panel.Height==480,"the default clue panel stays at its usual size");
+                    var burthorpe=panel.Controls.OfType<MasterClueView>().Single().Controls.OfType<ReferenceDetailsView>().Single();
+                    Check(burthorpe.Text.Contains("Pickpocket Penda")&&burthorpe.Text.Contains("Heroes' Guild"),"the Burthorpe drawers card shows the key step");
+                    panel.ApplyPanelSize(560,640);
+                    System.Windows.Forms.Application.DoEvents();
+                    Check(panel.Width==560&&panel.Height==640,"the clue panel can be dragged bigger");
+                    Check(panel.Controls.OfType<MasterClueView>().Single().Width>388,"the clue card grows with the panel");
+                    panel.ApplyPanelSize(300,200);
+                    Check(panel.Width==400&&panel.Height==480,"the panel cannot shrink below the current default");
+                    string sized=Path.Combine(dir,"sized-panel-prefs.txt");
+                    var stored=new OverlayPreferences(sized);stored.SeenNotes=AppBranding.DisplayVersion;stored.PanelWidth=520;stored.PanelHeight=600;stored.Save();
+                    using(var again=new FloatingCluePanel(assets,session,new OverlayPreferences(sized)))
+                    {
+                        again.SetPuzzle(new DetectedPuzzle{Kind=PuzzleKind.EmoteClue,Master=MasterClues.ById(236)},"");
+                        Check(again.Width==520&&again.Height==600,"the chosen panel size is restored after a restart");
+                    }
                 }
                 File.AppendAllText(report,"V0.4.0 FLOATING PANEL RENDER PASS: map and master cards painted, mode sizing verified on an isolated virtual display. No user desktop or game input was used.\r\n");return 0;
             }catch(Exception e){File.AppendAllText(report,e+"\r\n");return 1;}

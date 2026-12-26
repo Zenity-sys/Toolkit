@@ -23,6 +23,7 @@ namespace KavrosClueHelper
         public int Resolution, Scaling;
         public int ResolutionManual=1080, ScalingManual=100;
         public Point Offset=new Point(12,72);
+        public int PanelWidth, PanelHeight;
         public string SeenNotes="";
         public readonly List<CompassPosition> SavedPositions=new List<CompassPosition>();
         private readonly string path;
@@ -53,6 +54,7 @@ namespace KavrosClueHelper
                     if(p.Length==2&&p[0]=="scaling-manual")ScalingManual=ParseChoice(p[1],100,125,150,200)==0?100:ParseChoice(p[1],100,125,150,200);
                     if(p.Length==2&&p[0]=="seen-notes")SeenNotes=p[1]??"";
                     if(p.Length==3&&p[0]=="offset"&&Int32.TryParse(p[1],out x)&&Int32.TryParse(p[2],out y))Offset=new Point(x,y);
+                    if(p.Length==3&&p[0]=="panel-size"&&Int32.TryParse(p[1],out x)&&Int32.TryParse(p[2],out y)&&x>=400&&y>=140&&x<=2400&&y<=1800){PanelWidth=x;PanelHeight=y;}
                     if(p.Length==5&&p[0]=="spot"&&Int32.TryParse(p[2],out x)&&Int32.TryParse(p[3],out y))
                     {
                         double radius;
@@ -76,6 +78,7 @@ namespace KavrosClueHelper
             {
                 Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(path)));
                 var lines=new List<string>{"enabled\t"+Enabled,"collapsed\t"+Collapsed,"offset\t"+Offset.X+"\t"+Offset.Y};
+                if(PanelWidth>=400&&PanelHeight>=140)lines.Add("panel-size\t"+PanelWidth+"\t"+PanelHeight);
                 lines.Add("shortest-slider\t"+ShortestSlider);
                 lines.Add("whole-row-clicks\t"+WholeRowClicks);
                 lines.Add("check-updates\t"+CheckForUpdates);
@@ -370,6 +373,11 @@ namespace KavrosClueHelper
         private readonly string assets;
         private readonly OverlayPreferences prefs;
         private Point dragStart,windowStart;private bool dragging;private Rectangle anchor;
+        private Button settingsButton;
+        private readonly Panel resizeRight=new OpaquePanel(),resizeBottom=new OpaquePanel(),resizeCorner=new OpaquePanel();
+        private bool resizing;private int resizeEdges;private Point resizeStart;private Size sizeStart;
+        private int layoutWidth,layoutHeight,defaultContentHeight=140;
+        private const int MinPanelWidth=400,ResizeGrip=8;
         private PuzzleKind mode=PuzzleKind.None;
         private PuzzleKind layoutKind=(PuzzleKind)(-1);
         private bool layoutCollapsed;
@@ -384,7 +392,15 @@ namespace KavrosClueHelper
             prefs.Save();
             LayoutMode();
         }
-        public bool IsDragging {get{return dragging;}}
+        public bool IsDragging {get{return dragging||resizing;}}
+        internal Size DefaultPanelSize {get{return new Size(MinPanelWidth,defaultContentHeight);}}
+        internal void ApplyPanelSize(int width,int height)
+        {
+            prefs.PanelWidth=Math.Max(MinPanelWidth,width);
+            prefs.PanelHeight=Math.Max(140,height);
+            prefs.Save();
+            LayoutMode();
+        }
         public void SetAnchor(Rectangle game){anchor=game;}
         public void PlaceTopMost(bool top)
         {
@@ -400,11 +416,11 @@ namespace KavrosClueHelper
             SetStyle(ControlStyles.UserPaint|ControlStyles.Opaque|ControlStyles.ResizeRedraw|ControlStyles.AllPaintingInWmPaint|ControlStyles.OptimizedDoubleBuffer,true);
             ClientSize=new Size(400,140);BackColor=KavrosTheme.Bg;ForeColor=KavrosTheme.Text;Font=KavrosTheme.Ui(9F,false);
             title.SetBounds(0,0,294,32);title.TextAlign=ContentAlignment.MiddleLeft;title.Padding=new Padding(10,0,0,0);title.Font=new Font(Font,FontStyle.Bold);title.BackColor=KavrosTheme.BgRaise;title.AutoEllipsis=true;Controls.Add(title);
-            title.MouseDown+=delegate(object sender,MouseEventArgs e){if(e.Button!=MouseButtons.Left)return;dragging=true;dragStart=Cursor.Position;windowStart=Location;title.Capture=true;};
-            title.MouseMove+=delegate{if(!dragging)return;Point next=new Point(windowStart.X+Cursor.Position.X-dragStart.X,windowStart.Y+Cursor.Position.Y-dragStart.Y);if(anchor.Width>0&&anchor.Height>0)next=FloatingPanelLayout.Place(anchor,Size,new Point(next.X-anchor.Left,next.Y-anchor.Top),Native.VirtualScreen()).Location;Location=next;};
-            title.MouseUp+=delegate{if(!dragging)return;dragging=false;title.Capture=false;if(UserMoved!=null)UserMoved();};
-            Button settings=ButtonAt(this,"Settings",298,4,65,delegate{if(SettingsRequested!=null)SettingsRequested();});
-            settings.SetBounds(298,4,65,24);
+            title.MouseDown+=delegate(object sender,MouseEventArgs e){if(e.Button!=MouseButtons.Left)return;if(BeginResize(title,e))return;dragging=true;dragStart=Cursor.Position;windowStart=Location;title.Capture=true;};
+            title.MouseMove+=delegate(object sender,MouseEventArgs e){if(resizing){ContinueResize();return;}if(!dragging){UpdateResizeCursor(title,e.Location);return;}Point next=new Point(windowStart.X+Cursor.Position.X-dragStart.X,windowStart.Y+Cursor.Position.Y-dragStart.Y);if(anchor.Width>0&&anchor.Height>0)next=FloatingPanelLayout.Place(anchor,Size,new Point(next.X-anchor.Left,next.Y-anchor.Top),Native.VirtualScreen()).Location;Location=next;};
+            title.MouseUp+=delegate{if(resizing){EndResize();return;}if(!dragging)return;dragging=false;title.Capture=false;if(UserMoved!=null)UserMoved();};
+            settingsButton=ButtonAt(this,"Settings",298,4,65,delegate{if(SettingsRequested!=null)SettingsRequested();});
+            settingsButton.SetBounds(298,4,65,24);
             collapse.Text=prefs.Collapsed?"+":"-";collapse.SetBounds(369,4,25,24);Style(collapse);Controls.Add(collapse);collapse.Click+=delegate{prefs.Collapsed=!prefs.Collapsed;collapse.Text=prefs.Collapsed?"+":"-";prefs.Save();LayoutMode();};
             summary.BackColor=BackColor;heading.BackColor=BackColor;originStatus.BackColor=BackColor;
             summary.AutoSize=false;summary.SetBounds(10,38,380,56);summary.ForeColor=KavrosTheme.Ok;Controls.Add(summary);
@@ -488,8 +504,124 @@ namespace KavrosClueHelper
             BuildReleaseNotes();
             notesOpen = ReleaseNotes.IsNewer(prefs.SeenNotes, AppBranding.DisplayVersion);
             positions.Text="";
+            BuildResizeGrips();
             SetWaiting("Open Kavros and a clue or puzzle.");
             ApplyOverlayPolish();
+        }
+        void BuildResizeGrips()
+        {
+            foreach(Panel grip in new[]{resizeRight,resizeBottom,resizeCorner})
+            {
+                grip.BackColor=KavrosTheme.Bg;
+                grip.TabStop=false;
+                Controls.Add(grip);
+                grip.BringToFront();
+            }
+            resizeRight.Cursor=Cursors.SizeWE;
+            resizeBottom.Cursor=Cursors.SizeNS;
+            resizeCorner.Cursor=Cursors.SizeNWSE;
+            resizeRight.MouseDown+=delegate(object sender,MouseEventArgs e){BeginResizeEdge(1,e);};
+            resizeBottom.MouseDown+=delegate(object sender,MouseEventArgs e){BeginResizeEdge(2,e);};
+            resizeCorner.MouseDown+=delegate(object sender,MouseEventArgs e){BeginResizeEdge(3,e);};
+            resizeRight.MouseMove+=delegate{if(resizing)ContinueResize();};
+            resizeBottom.MouseMove+=delegate{if(resizing)ContinueResize();};
+            resizeCorner.MouseMove+=delegate{if(resizing)ContinueResize();};
+            resizeRight.MouseUp+=delegate{EndResize();};
+            resizeBottom.MouseUp+=delegate{EndResize();};
+            resizeCorner.MouseUp+=delegate{EndResize();};
+            resizeCorner.Paint+=delegate(object sender,PaintEventArgs e)
+            {
+                using(Pen gold=new Pen(KavrosTheme.Gold,1.4F))
+                {
+                    e.Graphics.DrawLine(gold,4,12,12,4);
+                    e.Graphics.DrawLine(gold,7,12,12,7);
+                    e.Graphics.DrawLine(gold,10,12,12,10);
+                }
+            };
+        }
+        bool BeginResize(Control source,MouseEventArgs e)
+        {
+            if(e.Button!=MouseButtons.Left)return false;
+            Point client=source==this?e.Location:PointToClient(source.PointToScreen(e.Location));
+            int edges=ResizeEdgesAt(client);
+            if(edges==0)return false;
+            BeginResizeEdge(edges,e);
+            source.Capture=true;
+            return true;
+        }
+        void BeginResizeEdge(int edges,MouseEventArgs e)
+        {
+            if(e.Button!=MouseButtons.Left)return;
+            resizing=true;resizeEdges=edges;resizeStart=Cursor.Position;sizeStart=ClientSize;
+        }
+        void ContinueResize()
+        {
+            if(!resizing)return;
+            int width=sizeStart.Width,height=sizeStart.Height;
+            if((resizeEdges&1)!=0)width=sizeStart.Width+Cursor.Position.X-resizeStart.X;
+            if((resizeEdges&2)!=0)height=sizeStart.Height+Cursor.Position.Y-resizeStart.Y;
+            Size next=ClampPanelSize(width,height);
+            prefs.PanelWidth=next.Width;
+            if(!prefs.Collapsed)prefs.PanelHeight=Math.Max(140,next.Height-BannerExtras());
+            if(ClientSize!=next){ClientSize=next;LayoutMode();}
+        }
+        void EndResize()
+        {
+            if(!resizing)return;
+            resizing=false;resizeRight.Capture=false;resizeBottom.Capture=false;resizeCorner.Capture=false;title.Capture=false;
+            prefs.PanelWidth=ClientSize.Width;
+            prefs.PanelHeight=Math.Max(140,ClientSize.Height-BannerExtras());
+            prefs.Save();
+            if(UserMoved!=null)UserMoved();
+            LayoutMode();
+        }
+        int BannerExtras()
+        {
+            int extra=0;
+            if(notesOpen&&!prefs.Collapsed)extra+=WhatsNewLayout.PanelExtra;
+            if(bannerShown)extra+=BannerHeight;
+            if(updateOffered)extra+=UpdateBarHeight+1;
+            return extra;
+        }
+        Size ClampPanelSize(int width,int height)
+        {
+            int minW=MinPanelWidth;
+            int minH=prefs.Collapsed?32+BannerExtras():defaultContentHeight+BannerExtras();
+            int maxW=1200,maxH=1000;
+            if(anchor.Width>0&&anchor.Height>0)
+            {
+                maxW=Math.Max(minW,anchor.Right-Left);
+                maxH=Math.Max(minH,anchor.Bottom-Top);
+            }
+            width=Math.Max(minW,Math.Min(width,maxW));
+            height=Math.Max(minH,Math.Min(height,maxH));
+            if(prefs.Collapsed)height=minH;
+            return new Size(width,height);
+        }
+        int ResizeEdgesAt(Point client)
+        {
+            bool right=client.X>=ClientSize.Width-ResizeGrip;
+            bool bottom=!prefs.Collapsed&&client.Y>=ClientSize.Height-ResizeGrip;
+            if(right&&bottom)return 3;
+            if(right)return 1;
+            if(bottom)return 2;
+            return 0;
+        }
+        void UpdateResizeCursor(Control source,Point local)
+        {
+            Point client=source==this?local:PointToClient(source.PointToScreen(local));
+            int edges=ResizeEdgesAt(client);
+            source.Cursor=edges==3?Cursors.SizeNWSE:edges==1?Cursors.SizeWE:edges==2?Cursors.SizeNS:Cursors.Default;
+        }
+        void PlaceResizeGrips()
+        {
+            int grip=ResizeGrip+4;
+            resizeRight.Visible=true;
+            resizeBottom.Visible=resizeCorner.Visible=!prefs.Collapsed;
+            resizeRight.SetBounds(ClientSize.Width-ResizeGrip,title.Bottom,ResizeGrip,Math.Max(0,ClientSize.Height-title.Bottom-(prefs.Collapsed?0:grip)));
+            resizeBottom.SetBounds(0,ClientSize.Height-ResizeGrip,Math.Max(0,ClientSize.Width-grip),ResizeGrip);
+            resizeCorner.SetBounds(ClientSize.Width-grip,ClientSize.Height-grip,grip,grip);
+            resizeRight.BringToFront();resizeBottom.BringToFront();resizeCorner.BringToFront();
         }
         void BuildReleaseNotes()
         {
@@ -673,18 +805,25 @@ namespace KavrosClueHelper
         public static Rectangle ScanGuideBounds(){return new Rectangle(10,330,380,248);}
         public static Rectangle ScanControlBounds(int height){Rectangle guide=ScanGuideBounds();return new Rectangle(guide.Left,guide.Bottom+4,guide.Width,height);}
         public static int ScanFooterTop(int controlsHeight){Rectangle controls=ScanControlBounds(controlsHeight);return controls.Bottom+2;}
+        private int ModeBottom(bool compass,bool scan,bool emote,bool sliding)
+        {
+            return compass?518:scan?ScanFooterTop(scanControls.Height):emote?442:sliding?292:102;
+        }
         private void LayoutMode()
         {
             bool compass=mode==PuzzleKind.Compass,scan=mode==PuzzleKind.Scan,emote=mode==PuzzleKind.EmoteClue,sliding=mode==PuzzleKind.Sliding,expanded=!prefs.Collapsed;
-            Rectangle scanGuide=ScanGuideBounds(),scanControlsBox=ScanControlBounds(scanControls.Height);
-            int bottom=compass?518:scan?ScanFooterTop(scanControls.Height):emote?442:sliding?292:102;
+            int bottom=ModeBottom(compass,scan,emote,sliding);
+            defaultContentHeight=bottom+38;
             bool showNotes=notesOpen&&expanded;
             int notesExtra=showNotes?WhatsNewLayout.PanelExtra:0;
             int bannerSpace=bannerShown?BannerHeight:0;
             int updateSpace=updateOffered?UpdateBarHeight+1:0;
-            Size wanted=new Size(400,(prefs.Collapsed?32:bottom+38)+notesExtra+bannerSpace+updateSpace);
-            bool changed=layoutKind!=mode||layoutCollapsed!=prefs.Collapsed||layoutBanner!=bannerShown||layoutNotes!=showNotes||layoutUpdate!=updateOffered||ClientSize!=wanted;
-            if(!changed)return;
+            int chrome=notesExtra+bannerSpace+updateSpace;
+            int width=Math.Max(MinPanelWidth,prefs.PanelWidth>0?prefs.PanelWidth:MinPanelWidth);
+            int contentHeight=Math.Max(defaultContentHeight,prefs.PanelHeight>0?prefs.PanelHeight:defaultContentHeight);
+            Size wanted=prefs.Collapsed?new Size(width,32+bannerSpace+updateSpace):new Size(width,contentHeight+chrome);
+            bool changed=layoutKind!=mode||layoutCollapsed!=prefs.Collapsed||layoutBanner!=bannerShown||layoutNotes!=showNotes||layoutUpdate!=updateOffered||ClientSize!=wanted||layoutWidth!=wanted.Width||layoutHeight!=wanted.Height;
+            if(!changed&&!resizing)return;
             SuspendLayout();
             try
             {
@@ -692,30 +831,29 @@ namespace KavrosClueHelper
                 // Otherwise Windows can copy a footer's old pixels while the
                 // clue card grows, leaving the half-painted duplicate reported.
                 if(ClientSize!=wanted)ClientSize=wanted;
+                ArrangeChrome();
                 master.Visible=expanded&&emote;sliderGuide.Visible=expanded&&sliding;map.Visible=compassControls.Visible=expanded&&compass;
                 scanMap.Visible=scanControls.Visible=expanded&&scan;heading.Visible=expanded&&(compass||scan);
-                heading.Width=compass?186:380;
                 bool coords=expanded&&compass;
                 x.Visible=y.Visible=radius.Visible=xLabel.Visible=yLabel.Visible=radiusLabel.Visible=coords;
                 if(coords){xLabel.BringToFront();x.BringToFront();yLabel.BringToFront();y.BringToFront();radiusLabel.BringToFront();radius.BringToFront();}
                 summary.Visible=expanded&&!emote;footer.Visible=expanded;
-                summary.Top=compass||scan?scanGuide.Top:38;summary.Height=scan?scanGuide.Height:56;
-                if(scan){scanControls.SetBounds(scanControlsBox.X,scanControlsBox.Y,scanControlsBox.Width,scanControlsBox.Height);scanControls.BringToFront();}
-                footer.Top=bottom;footer.BringToFront();
+                ArrangeContent(compass,scan,emote,sliding,expanded,bottom);
+                footer.BringToFront();
                 if(notesHost!=null)
                 {
                     notesHost.Visible=showNotes;
-                    if(showNotes){PlaceReleaseNotes(footer.Bottom+WhatsNewLayout.PanelGap,380);notesHost.BringToFront();}
+                    if(showNotes){PlaceReleaseNotes(footer.Bottom+WhatsNewLayout.PanelGap,Math.Max(40,ClientSize.Width-20));notesHost.BringToFront();}
                 }
                 if(updateHost!=null)
                 {
                     updateHost.Visible=updateOffered;
                     if(updateOffered)
                     {
-                        int width=wanted.Width-2;
-                        updateHost.SetBounds(1,wanted.Height-UpdateBarHeight-1,width,UpdateBarHeight);
-                        updateDismiss.SetBounds(width-26,3,22,22);
-                        updateButton.SetBounds(width-94,3,64,22);
+                        int barWidth=wanted.Width-2;
+                        updateHost.SetBounds(1,wanted.Height-UpdateBarHeight-1,barWidth,UpdateBarHeight);
+                        updateDismiss.SetBounds(barWidth-26,3,22,22);
+                        updateButton.SetBounds(barWidth-94,3,64,22);
                         updateText.SetBounds(8,0,Math.Max(40,updateButton.Left-12),UpdateBarHeight);
                         updateHost.BringToFront();
                     }
@@ -727,10 +865,82 @@ namespace KavrosClueHelper
                     banner.Visible=bannerShown;
                     if(bannerShown)banner.BringToFront();
                 }
-                layoutKind=mode;layoutCollapsed=prefs.Collapsed;layoutBanner=bannerShown;layoutNotes=showNotes;layoutUpdate=updateOffered;
+                PlaceResizeGrips();
+                layoutKind=mode;layoutCollapsed=prefs.Collapsed;layoutBanner=bannerShown;layoutNotes=showNotes;layoutUpdate=updateOffered;layoutWidth=wanted.Width;layoutHeight=wanted.Height;
             }
             finally{ResumeLayout(true);}
             Invalidate(true);
+        }
+        void ArrangeChrome()
+        {
+            title.Width=Math.Max(80,ClientSize.Width-106);
+            if(settingsButton!=null)settingsButton.SetBounds(ClientSize.Width-102,4,65,24);
+            collapse.SetBounds(ClientSize.Width-31,4,25,24);
+        }
+        void ArrangeContent(bool compass,bool scan,bool emote,bool sliding,bool expanded,int defaultBottom)
+        {
+            int inner=Math.Max(40,ClientSize.Width-20);
+            int extraH=expanded?Math.Max(0,ClientSize.Height-BannerExtras()-defaultContentHeight):0;
+            int footerTop=expanded?(ClientSize.Height-BannerExtras()-38):102;
+            summary.Width=inner;
+            heading.Width=compass?Math.Max(80,inner-194):inner;
+            if(compass)
+            {
+                int right=ClientSize.Width-10;
+                radius.SetBounds(right-52,38,52,23);radiusLabel.SetBounds(right-64,40,12,20);
+                y.SetBounds(right-116,38,52,23);yLabel.SetBounds(right-128,40,12,20);
+                x.SetBounds(right-176,38,48,23);xLabel.SetBounds(right-188,40,12,20);
+                heading.Width=Math.Max(80,xLabel.Left-16);
+                map.SetBounds(10,66,inner,260+extraH);
+                compassControls.SetBounds(10,map.Bottom+65,inner,121);
+                positions.Width=Math.Max(120,inner-76);
+                spellbooks.Width=positions.Width;
+                Control save=compassControls.Controls.OfType<Button>().FirstOrDefault(b=>b.Text=="Save");
+                if(save!=null)save.Left=inner-70;
+                originStatus.Width=inner;
+                record.Width=Math.Max(120,inner-212);
+                if(undoOrContinue!=null)undoOrContinue.Left=record.Right+8;
+                Control fresh=compassControls.Controls.OfType<Button>().FirstOrDefault(b=>b.Text=="New clue");
+                if(fresh!=null){fresh.Left=inner-114;fresh.Width=114;}
+                if(undoOrContinue!=null)undoOrContinue.Width=Math.Max(70,fresh!=null?fresh.Left-undoOrContinue.Left-8:82);
+            }
+            if(scan)
+            {
+                scanMap.SetBounds(10,66,inner,260+extraH);
+                int guideTop=scanMap.Bottom+4;
+                summary.Top=guideTop;summary.Height=248;
+                scanControls.SetBounds(10,guideTop+252,inner,scanControls.Height);
+                autoFollow.Width=inner;meerkat.Width=Math.Max(160,inner-170);
+                scanFloor.SetBounds(Math.Max(220,inner-160),25,Math.Min(160,inner-220),24);
+                foreach(Control child in scanControls.Controls)
+                {
+                    Label label=child as Label;
+                    if(label!=null&&label.Name!="ScanTrackingNote")label.Width=inner;
+                    if(label!=null&&label.Name=="ScanTrackingNote")label.Width=inner;
+                }
+                scanControls.BringToFront();
+            }
+            else if(compass)
+            {
+                summary.Top=map.Bottom+4;
+                summary.Height=56;
+            }
+            else
+            {
+                summary.Top=38;
+                summary.Height=56+extraH;
+            }
+            if(emote)master.SetBounds(6,36,Math.Max(40,ClientSize.Width-12),Math.Max(120,footerTop-42));
+            if(sliding)sliderGuide.SetBounds(10,98,inner,182+extraH);
+            footer.SetBounds(10,footerTop,inner,28);
+            ArrangeFooter(inner);
+        }
+        void ArrangeFooter(int inner)
+        {
+            Button exit=footer.Controls.OfType<Button>().FirstOrDefault(b=>b.Text=="Exit");
+            Button clear=footer.Controls.OfType<Button>().FirstOrDefault(b=>b.Text=="Clear");
+            if(exit!=null)exit.Left=Math.Max(302,inner-78);
+            if(clear!=null)clear.Left=Math.Max(234,(exit!=null?exit.Left:inner)-68);
         }
         protected override bool ShowWithoutActivation{get{return true;}}
         internal bool StaysInactive{get{return ShowWithoutActivation;}}
@@ -764,6 +974,9 @@ namespace KavrosClueHelper
             base.WndProc(ref m);
         }
         protected override CreateParams CreateParams{get{CreateParams p=base.CreateParams;p.ExStyle|=Native.ExToolWindow|Native.ExNoActivate;return p;}}
+        protected override void OnMouseDown(MouseEventArgs e){if(!BeginResize(this,e))base.OnMouseDown(e);}
+        protected override void OnMouseMove(MouseEventArgs e){if(resizing)ContinueResize();else UpdateResizeCursor(this,e.Location);base.OnMouseMove(e);}
+        protected override void OnMouseUp(MouseEventArgs e){if(resizing)EndResize();base.OnMouseUp(e);}
         protected override void OnPaintBackground(PaintEventArgs e){using(Brush fill=new SolidBrush(BackColor))e.Graphics.FillRectangle(fill,ClientRectangle);}
         protected override void OnPaint(PaintEventArgs e)
         {
